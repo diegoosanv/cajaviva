@@ -1,0 +1,35 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    min-height: 100%;
+    background-color: #071124;
+    background-image:
+      radial-gradient(circle at 12% 14%, rgba(37, 99, 235, 0.24), transparent 36%),
+      radial-gradient(circle at 86% 18%, rgba(16, 185, 129, 0.14), transparent 32%),
+      linear-gradient(155deg, #071124 0%, #0F1E3A 58%, #071124 100%);
+    background-attachment: fixed;
+    color: #f1f5f9;
+  }
+}
+
+@layer components {
+  .superficie-glass {
+    @apply bg-white/[0.08] backdrop-blur-md border border-white/15 rounded-2xl shadow-xl;
+  }
+
+  .superficie-glass-suave {
+    @apply bg-white/[0.05] backdrop-blur-sm border border-white/10 rounded-2xl;
+  }
+
+  .boton-primario {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .boton-secundario {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 hover:bg-white/15 active:bg-white/20 border border-white/15 text-slate-100 font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+}

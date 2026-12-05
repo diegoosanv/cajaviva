@@ -1,0 +1,42 @@
+# Variables sensibles y entorno
+.env
+.env.*
+!.env.example
+
+# Notas locales y referencias de diseno
+plan_de_trabajo_cajaviva_antigravity.txt
+problmas_reportados.txt
+guia_completa_cajaviva.txt
+ideas_disenio/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+
+# Bases de datos locales
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Frontend / Node
+node_modules/
+frontend/dist/
+dist/
+*.log
+npm-debug.log*
+
+# Sistema operativo e IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
