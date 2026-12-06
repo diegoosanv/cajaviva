@@ -82,7 +82,7 @@ export default function SplitBill({
     }
   );
 
-  // Si la parte seleccionada acaba de pagarse, saltar automaticamente a la siguiente pendiente
+  // Si la parte seleccionada acaba de pagarse, saltar automáticamente a la siguiente pendiente
   useEffect(() => {
     if (!order?.payments?.length) return;
     const current = order.payments[selectedPartIndex];
@@ -120,11 +120,11 @@ export default function SplitBill({
       for (const part of customParts) {
         const partCents = parseInputToCents(part.amountStr);
         if (partCents < 1) {
-          setErrorMsg('Cada persona debe pagar como minimo $0.01 MXN.');
+          setErrorMsg('Cada persona debe pagar como mínimo $0.01 MXN.');
           return;
         }
         if (part.phone && part.phone.length !== 10) {
-          setErrorMsg(`El celular en ${part.label} debe tener 10 digitos o dejarse vacio.`);
+          setErrorMsg(`El celular en ${part.label} debe tener 10 dígitos o dejarse vacío.`);
           return;
         }
       }
@@ -189,126 +189,147 @@ export default function SplitBill({
     const activePayment = order.payments[selectedPartIndex] || order.payments[0];
 
     return (
-      <div className="space-y-6 max-w-4xl mx-auto">
-        {/* Barra de progreso global en tiempo real */}
-        <div className="superficie-glass p-5 sm:p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="space-y-5 max-w-4xl mx-auto anim-entrada">
+        {/* Barra de progreso global en tiempo real (compositor GPU: transform scaleX) */}
+        <section className="superficie-glass p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-white">{order.concept}</h2>
-              <p className="text-xs text-slate-400 font-mono">
-                Folio {order.folio} | {paidPartsCount} de {order.split_count} pagos acreditados
+              <h1 className="text-xl font-bold text-white leading-tight">{order.concept}</h1>
+              <p className="text-xs text-slate-300 font-mono tabular-nums mt-0.5">
+                Folio {order.folio} · {paidPartsCount} de {order.split_count} pagos acreditados
               </p>
             </div>
             <div className="text-right">
-              <div className="text-xl font-extrabold text-emerald-400 font-mono">
+              <div className="text-xl font-extrabold text-emerald-400 font-mono tabular-nums">
                 {formatCentsMXN(order.paid_cents || 0)}{' '}
-                <span className="text-xs text-slate-400 font-normal">
+                <span className="text-xs text-slate-300 font-normal">
                   de {formatCentsMXN(order.total_cents)}
                 </span>
               </div>
-              <span className="text-xs text-slate-300">{progressPct}% completado</span>
+              <span className="text-xs text-slate-300 tabular-nums">{progressPct}% completado</span>
             </div>
           </div>
 
-          <div className="w-full h-3.5 rounded-full bg-noche-950/90 border border-white/10 overflow-hidden">
+          <div
+            role="progressbar"
+            aria-label="Progreso de cobros de la cuenta dividida"
+            aria-valuenow={progressPct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="w-full h-3 rounded-full bg-noche-950/90 border border-white/10 overflow-hidden"
+          >
             <div
-              className="h-full bg-gradient-to-r from-blue-500 to-emerald-400 transition-all duration-500"
-              style={{ width: `${progressPct}%` }}
+              className="h-full w-full bg-emerald-400 origin-left transition-transform duration-300 ease-out"
+              style={{ transform: `scaleX(${progressPct / 100})` }}
             />
           </div>
 
           {/* Pestañas por persona */}
-          <div className="flex flex-wrap gap-2 pt-1">
+          <div
+            role="tablist"
+            aria-label="Integrantes de la cuenta dividida"
+            className="flex flex-wrap gap-2 pt-1"
+          >
             {order.payments.map((part, idx) => {
               const isSelected = idx === selectedPartIndex;
               const isPaid = part.status === 'PAID';
               return (
                 <button
                   key={part.id}
+                  id={`split-tab-${part.id}`}
+                  role="tab"
+                  aria-selected={isSelected}
+                  aria-controls={`split-panel-${part.id}`}
                   type="button"
                   onClick={() => setSelectedPartIndex(idx)}
-                  className={`inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition-all ${
+                  className={`inline-flex items-center gap-2 min-h-[42px] px-3.5 py-2 rounded-xl text-xs font-semibold border touch-manipulation transition-[transform,background-color,border-color,color] duration-150 ease-out active:scale-[0.97] ${
                     isSelected
                       ? 'bg-white text-noche-900 border-white shadow-md'
                       : isPaid
-                      ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35'
+                      ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35 hover:bg-emerald-500/20'
                       : 'bg-white/[0.06] text-slate-200 border-white/10 hover:bg-white/[0.12]'
                   }`}
                 >
                   {isPaid ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                    <CheckCircle2 className="size-4 text-emerald-500 shrink-0" aria-hidden="true" />
                   ) : (
-                    <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+                    <Clock className="size-4 text-amber-400 shrink-0" aria-hidden="true" />
                   )}
                   <span>{part.label}</span>
-                  <span className="font-mono">{formatCentsMXN(part.amount_cents)}</span>
+                  <span className="font-mono tabular-nums">{formatCentsMXN(part.amount_cents)}</span>
                 </button>
               );
             })}
           </div>
-        </div>
+        </section>
 
         {/* Detalle de la pestaña activa */}
-        {activePayment.status === 'PAID' ? (
-          <div className="superficie-glass p-6 border-emerald-400/40 bg-emerald-950/35 space-y-3 max-w-xl mx-auto">
-            <div className="flex items-center gap-3">
-              <CheckCircle2 className="w-7 h-7 text-emerald-400 shrink-0" />
-              <div>
-                <h3 className="text-base font-bold text-white">
-                  {activePayment.label} ya liquido su parte
-                </h3>
-                <p className="text-xs text-emerald-200 font-mono">
-                  Monto: {formatCentsMXN(activePayment.amount_cents)} MXN
-                </p>
+        <div
+          id={`split-panel-${activePayment.id}`}
+          role="tabpanel"
+          aria-labelledby={`split-tab-${activePayment.id}`}
+        >
+          {activePayment.status === 'PAID' ? (
+            <div className="superficie-glass p-6 border-emerald-400/45 bg-emerald-950/60 space-y-3 max-w-xl mx-auto anim-exito">
+              <div className="flex items-center gap-3">
+                <CheckCircle2 className="size-7 text-emerald-400 shrink-0" aria-hidden="true" />
+                <div>
+                  <h2 className="text-base font-bold text-white">
+                    {activePayment.label} ya liquidó su parte
+                  </h2>
+                  <p className="text-xs text-emerald-200 font-mono tabular-nums">
+                    Monto: {formatCentsMXN(activePayment.amount_cents)} MXN
+                  </p>
+                </div>
+              </div>
+              <div className="text-xs font-mono tabular-nums text-slate-200 space-y-1 pt-2.5 border-t border-white/10">
+                {activePayment.tracking_key && (
+                  <div>Clave de rastreo SPEI: {activePayment.tracking_key}</div>
+                )}
+                {activePayment.external_folio && (
+                  <div>ID Transacción pey: {activePayment.external_folio}</div>
+                )}
               </div>
             </div>
-            <div className="text-xs font-mono text-slate-300 space-y-1 pt-2 border-t border-white/10">
-              {activePayment.tracking_key && (
-                <div>Clave Rastreo SPEI: {activePayment.tracking_key}</div>
-              )}
-              {activePayment.external_folio && (
-                <div>ID Transaccion pey: {activePayment.external_folio}</div>
-              )}
+          ) : (
+            <div className="max-w-xl mx-auto">
+              <QRDisplay
+                key={activePayment.id}
+                order={order}
+                payment={activePayment}
+                connectionState={connectionState}
+                onOrderUpdated={(updated) => {
+                  applyOrderUpdate(updated, 'reconcile');
+                }}
+                onCancelOrReset={handleResetSplit}
+              />
             </div>
-          </div>
-        ) : (
-          <div className="max-w-xl mx-auto">
-            <QRDisplay
-              key={activePayment.id}
-              order={order}
-              payment={activePayment}
-              connectionState={connectionState}
-              onOrderUpdated={(updated) => {
-                applyOrderUpdate(updated, 'reconcile');
-              }}
-              onCancelOrReset={handleResetSplit}
-            />
-          </div>
-        )}
+          )}
+        </div>
       </div>
     );
   }
 
+  const isSubmitDisabled = submitting || (customMode && diffCents !== 0);
+
   return (
     <div className="max-w-3xl mx-auto superficie-glass p-5 sm:p-7 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-blue-500/20 border border-blue-400/35 flex items-center justify-center">
-            <Users className="w-5 h-5 text-sky-400" />
-          </div>
-          <div>
-            <h2 className="text-lg font-bold text-white">Dividir cuenta</h2>
-            <p className="text-xs text-slate-400">
-              Crea un cobro CoDi independiente por persona con progreso en vivo
-            </p>
-          </div>
+      <div className="flex items-center gap-3">
+        <div className="size-11 rounded-2xl bg-blue-500/20 border border-blue-400/35 flex items-center justify-center shrink-0">
+          <Users className="size-5 text-sky-400" aria-hidden="true" />
+        </div>
+        <div>
+          <h1 className="text-xl font-bold text-white leading-tight">Dividir cuenta</h1>
+          <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
+            Crea un cobro CoDi independiente por persona con progreso en vivo
+          </p>
         </div>
       </div>
 
-      <form onSubmit={handleCreateSplitOrder} className="space-y-5">
+      <form onSubmit={handleCreateSplitOrder} noValidate className="space-y-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="split-total" className="block text-xs font-medium text-slate-300 mb-1.5">
+            <label htmlFor="split-total" className="block text-xs font-medium text-slate-200 mb-1.5">
               Total de la cuenta (MXN)
             </label>
             <input
@@ -321,18 +342,21 @@ export default function SplitBill({
                 if (!/^\d*(\.\d{0,2})?$/.test(raw)) return;
                 if (parseInputToCents(raw) > 100_000_000) return;
                 setTotalInput(raw);
+                setErrorMsg('');
                 setIdempotencyKey(newIdempotencyKey());
               }}
-              className="w-full rounded-xl bg-noche-950/80 border border-white/15 px-4 py-3 text-xl font-bold text-white font-mono focus:outline-none focus:border-sky-400"
+              className="campo-entrada px-4 py-3 text-xl font-bold font-mono tabular-nums"
             />
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label htmlFor="split-concept" className="text-xs font-medium text-slate-300">
+              <label htmlFor="split-concept" className="text-xs font-medium text-slate-200">
                 Concepto de mesa o pedido
               </label>
-              <span className="text-[11px] font-mono text-slate-400">{concept.length}/34</span>
+              <span className="text-xs font-mono tabular-nums text-slate-400">
+                {concept.length}/34
+              </span>
             </div>
             <input
               id="split-concept"
@@ -344,65 +368,78 @@ export default function SplitBill({
                 setIdempotencyKey(newIdempotencyKey());
               }}
               placeholder="Ej. Mesa 4"
-              className="w-full rounded-xl bg-noche-950/80 border border-white/15 px-4 py-3 text-sm text-white focus:outline-none focus:border-sky-400"
+              className="campo-entrada px-4 py-3"
             />
           </div>
         </div>
 
-        {/* Selector de numero de personas y modo */}
-        <div className="rounded-2xl bg-noche-950/60 border border-white/10 p-4 flex flex-wrap items-center justify-between gap-4">
+        {/* Selector de número de personas y modo */}
+        <div className="rounded-2xl bg-noche-950/65 border border-white/10 p-4 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <span className="block text-xs font-semibold text-slate-200">Numero de personas</span>
-            <span className="text-[11px] text-slate-400">De 2 hasta 12 cobros independientes</span>
+            <span className="block text-xs font-semibold text-slate-100">Número de personas</span>
+            <span className="text-xs text-slate-400">De 2 hasta 12 cobros independientes</span>
           </div>
 
           <div className="flex items-center gap-3">
             <button
               type="button"
+              aria-label="Disminuir número de personas"
+              disabled={splitCount <= 2}
               onClick={() => {
                 setSplitCount((c) => Math.max(2, c - 1));
                 setIdempotencyKey(newIdempotencyKey());
               }}
-              className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white"
+              className="size-10 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center text-white touch-manipulation transition-[transform,background-color] duration-150 ease-out"
             >
-              <Minus className="w-4 h-4" />
+              <Minus className="size-4" aria-hidden="true" />
             </button>
-            <span className="w-8 text-center text-lg font-extrabold text-white font-mono">
+            <span
+              aria-live="polite"
+              className="w-8 text-center text-lg font-extrabold text-white font-mono tabular-nums"
+            >
               {splitCount}
             </span>
             <button
               type="button"
+              aria-label="Aumentar número de personas"
+              disabled={splitCount >= 12}
               onClick={() => {
                 setSplitCount((c) => Math.min(12, c + 1));
                 setIdempotencyKey(newIdempotencyKey());
               }}
-              className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white"
+              className="size-10 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center text-white touch-manipulation transition-[transform,background-color] duration-150 ease-out"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="size-4" aria-hidden="true" />
             </button>
           </div>
 
-          <div className="flex rounded-xl bg-white/[0.06] p-1 border border-white/10">
+          <div
+            role="group"
+            aria-label="Modo de división"
+            className="flex rounded-xl bg-white/[0.06] p-1 border border-white/10"
+          >
             <button
               type="button"
+              aria-pressed={!customMode}
               onClick={() => {
                 setCustomMode(false);
                 setIdempotencyKey(newIdempotencyKey());
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                !customMode ? 'bg-blue-600 text-white' : 'text-slate-300'
+              className={`min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 ${
+                !customMode ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:text-white'
               }`}
             >
               Partes iguales
             </button>
             <button
               type="button"
+              aria-pressed={customMode}
               onClick={() => {
                 setCustomMode(true);
                 setIdempotencyKey(newIdempotencyKey());
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                customMode ? 'bg-blue-600 text-white' : 'text-slate-300'
+              className={`min-h-[36px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 ${
+                customMode ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-300 hover:text-white'
               }`}
             >
               Personalizado
@@ -411,16 +448,17 @@ export default function SplitBill({
         </div>
 
         {/* Lista de partes */}
-        <div className="space-y-2.5">
+        <ul className="space-y-2.5" aria-label="Desglose por persona">
           {customParts.map((part, idx) => (
-            <div
+            <li
               key={idx}
-              className="rounded-xl bg-white/[0.05] border border-white/10 p-3 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center"
+              className="rounded-xl bg-white/[0.045] border border-white/10 p-3 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center"
             >
               <div className="sm:col-span-4">
                 <input
                   type="text"
                   maxLength={30}
+                  aria-label={`Nombre de la parte ${idx + 1}`}
                   value={part.label}
                   disabled={!customMode}
                   onChange={(e) => {
@@ -428,7 +466,7 @@ export default function SplitBill({
                     next[idx] = { ...next[idx], label: e.target.value };
                     setCustomParts(next);
                   }}
-                  className="w-full rounded-lg bg-noche-950/60 border border-white/10 px-3 py-2 text-xs text-white disabled:opacity-75"
+                  className="campo-entrada py-2 text-xs"
                 />
               </div>
 
@@ -436,6 +474,7 @@ export default function SplitBill({
                 <input
                   type="text"
                   inputMode="decimal"
+                  aria-label={`Monto para ${part.label} en pesos mexicanos`}
                   disabled={!customMode}
                   value={part.amountStr}
                   onChange={(e) => {
@@ -444,9 +483,10 @@ export default function SplitBill({
                     const next = [...customParts];
                     next[idx] = { ...next[idx], amountStr: raw };
                     setCustomParts(next);
+                    setErrorMsg('');
                     setIdempotencyKey(newIdempotencyKey());
                   }}
-                  className="w-full rounded-lg bg-noche-950/60 border border-white/10 px-3 py-2 text-xs font-mono font-bold text-emerald-300 disabled:opacity-85"
+                  className="campo-entrada py-2 text-xs font-mono tabular-nums font-bold text-emerald-300"
                 />
               </div>
 
@@ -455,6 +495,7 @@ export default function SplitBill({
                   type="tel"
                   inputMode="numeric"
                   maxLength={10}
+                  aria-label={`Celular CoDi Push opcional para ${part.label}`}
                   disabled={!customMode}
                   value={part.phone}
                   onChange={(e) => {
@@ -466,19 +507,22 @@ export default function SplitBill({
                     setCustomParts(next);
                   }}
                   placeholder={customMode ? 'Celular Push (opc.)' : 'QR CoDi individual'}
-                  className="w-full rounded-lg bg-noche-950/60 border border-white/10 px-3 py-2 text-xs font-mono text-slate-200 placeholder:text-slate-500 disabled:opacity-60"
+                  className="campo-entrada py-2 text-xs font-mono tabular-nums text-slate-200"
                 />
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
 
         {customMode && (
           <div
-            className={`rounded-xl px-4 py-2.5 text-xs font-mono border ${
+            id="split-diff-status"
+            role="status"
+            aria-live="polite"
+            className={`rounded-xl px-4 py-2.5 text-xs font-mono tabular-nums border ${
               diffCents === 0
-                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30'
-                : 'bg-amber-500/15 text-amber-200 border-amber-400/30'
+                ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35'
+                : 'bg-amber-500/15 text-amber-100 border-amber-400/35'
             }`}
           >
             {diffCents === 0
@@ -490,23 +534,28 @@ export default function SplitBill({
         )}
 
         {errorMsg && (
-          <div className="rounded-xl bg-rose-500/15 border border-rose-400/35 p-3.5 flex items-start gap-2.5 text-xs text-rose-200">
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+          <div
+            role="alert"
+            className="rounded-xl bg-rose-500/15 border border-rose-400/40 p-3.5 flex items-start gap-2.5 text-xs text-rose-100"
+          >
+            <AlertCircle className="size-4 text-rose-300 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         <button
           type="submit"
-          disabled={submitting || (customMode && diffCents !== 0)}
-          className="boton-primario w-full py-4 text-sm shadow-lg"
+          disabled={isSubmitDisabled}
+          aria-busy={submitting}
+          aria-describedby={customMode && diffCents !== 0 ? 'split-diff-status' : undefined}
+          className="boton-primario w-full min-h-[54px] py-3.5 px-5 text-sm shadow-lg"
         >
-          <span>
+          <span className="tabular-nums">
             {submitting
               ? `Creando ${splitCount} cobros CoDi en pey...`
               : `Generar ${splitCount} cobros por ${formatCentsMXN(totalCents)} MXN`}
           </span>
-          <ArrowRight className="w-5 h-5" />
+          <ArrowRight className="size-5 shrink-0" aria-hidden="true" />
         </button>
       </form>
     </div>

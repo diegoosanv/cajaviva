@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { api, setCsrfToken } from './api/client';
 import { useVoiceAlert } from './hooks/useVoiceAlert';
 import GlassSidebar from './components/GlassSidebar';
@@ -88,11 +89,11 @@ export default function App() {
         setRecentOrders(latest || []);
       }
     } catch {
-      // Mantiene ultimo estado conocido ante microcorte
+      // Mantiene último estado conocido ante microcorte
     }
   }, []);
 
-  // Las rutas publicas de clientes (/pay y /verificar) jamas consultan sesion ni ventas del comercio
+  // Las rutas públicas de clientes (/pay y /verificar) jamás consultan sesión ni ventas del comercio
   useEffect(() => {
     if (!isPublicCustomerRoute) {
       refreshSystemStatus();
@@ -159,7 +160,14 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row">
+    <div className="min-h-dvh flex flex-col lg:flex-row">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-blue-600 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+      >
+        Saltar al contenido principal
+      </a>
+
       <GlassSidebar
         activeRoute={route.view}
         onNavigate={navigate}
@@ -169,51 +177,78 @@ export default function App() {
         networkOnline={networkOnline}
       />
 
-      <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 pt-5 pb-24 lg:py-7">
-        <div className="max-w-6xl mx-auto space-y-6">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 pt-5 pb-28 lg:py-7 focus:outline-none"
+      >
+        <div className="max-w-6xl mx-auto space-y-5">
+          {!networkOnline && (
+            <div
+              role="alert"
+              className="rounded-2xl bg-rose-500/15 border border-rose-400/35 px-4 py-3 text-xs text-rose-100 flex items-center gap-2.5"
+            >
+              <AlertTriangle className="size-4 text-rose-300 shrink-0" aria-hidden="true" />
+              <span>Sin conexión a internet. Verifica tu señal para generar o confirmar cobros CoDi.</span>
+            </div>
+          )}
+
           {health && !health.pey_configured && (
-            <div className="rounded-2xl bg-amber-500/15 border border-amber-400/35 px-4 py-3 text-xs text-amber-100">
-              La cuenta de cobro CoDi aun no esta conectada en el servidor.
+            <div
+              role="status"
+              className="rounded-2xl bg-amber-500/15 border border-amber-400/35 px-4 py-3 text-xs text-amber-100 flex items-center gap-2.5"
+            >
+              <AlertTriangle className="size-4 text-amber-300 shrink-0" aria-hidden="true" />
+              <span>La cuenta de cobro CoDi aún no está conectada en el servidor.</span>
             </div>
           )}
 
           {health && health.pey_configured && !health.webhook_secret_configured && (
-            <div className="rounded-2xl bg-amber-500/15 border border-amber-400/35 px-4 py-3 text-xs text-amber-100">
-              Las confirmaciones automaticas requieren configurar el secreto de webhook en el servidor.
+            <div
+              role="status"
+              className="rounded-2xl bg-amber-500/15 border border-amber-400/35 px-4 py-3 text-xs text-amber-100 flex items-center gap-2.5"
+            >
+              <AlertTriangle className="size-4 text-amber-300 shrink-0" aria-hidden="true" />
+              <span>
+                Las confirmaciones automáticas requieren configurar el secreto de webhook en el servidor.
+              </span>
             </div>
           )}
 
-          {route.view === 'caja' && (
-            <QuickPOS
-              activeOrderId={activePosOrderId}
-              recentOrders={recentOrders}
-              onSelectOrderId={setActivePosOrderId}
-              onInspectOrder={handleInspectOrder}
-              onPaymentConfirmedVoice={announcePayment}
-              onOpenVerify={handleOpenVerify}
-              onRefreshKpis={refreshSystemStatus}
-            />
-          )}
+          <div key={route.view} className="anim-entrada">
+            {route.view === 'caja' && (
+              <QuickPOS
+                activeOrderId={activePosOrderId}
+                recentOrders={recentOrders}
+                onSelectOrderId={setActivePosOrderId}
+                onInspectOrder={handleInspectOrder}
+                onPaymentConfirmedVoice={announcePayment}
+                onOpenVerify={handleOpenVerify}
+                onRefreshKpis={refreshSystemStatus}
+              />
+            )}
 
-          {route.view === 'split' && (
-            <SplitBill
-              activeSplitOrderId={activeSplitOrderId}
-              onSelectSplitOrderId={setActiveSplitOrderId}
-              onPaymentConfirmedVoice={announcePayment}
-              onOpenVerify={handleOpenVerify}
-              onRefreshKpis={refreshSystemStatus}
-            />
-          )}
+            {route.view === 'split' && (
+              <SplitBill
+                activeSplitOrderId={activeSplitOrderId}
+                onSelectSplitOrderId={setActiveSplitOrderId}
+                onPaymentConfirmedVoice={announcePayment}
+                onOpenVerify={handleOpenVerify}
+                onRefreshKpis={refreshSystemStatus}
+              />
+            )}
 
-          {route.view === 'historial' && (
-            <OrderHistory
-              kpis={kpis}
-              authSession={authSession}
-              onRefreshKpis={refreshSystemStatus}
-              onInspectOrder={handleInspectOrder}
-              onOpenVerify={handleOpenVerify}
-            />
-          )}
+            {route.view === 'historial' && (
+              <OrderHistory
+                kpis={kpis}
+                authSession={authSession}
+                onRefreshKpis={refreshSystemStatus}
+                onInspectOrder={handleInspectOrder}
+                onOpenVerify={handleOpenVerify}
+                onGoToPOS={() => navigate('/caja')}
+              />
+            )}
+          </div>
         </div>
       </main>
     </div>
