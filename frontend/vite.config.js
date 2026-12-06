@@ -7,11 +7,16 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icono-cajaviva.svg'],
+      includeAssets: [
+        'icono-cajaviva.svg',
+        'brand/pey-codi-oscuro.svg',
+        'brand/pey-codi-claro.svg'
+      ],
       manifest: {
         name: 'CajaViva - Punto de cobro instantaneo',
         short_name: 'CajaViva',
-        description: 'Punto de cobro instantaneo con escudo anti-estafas. Impulsado por CoDi via el API de pey.',
+        description:
+          'Punto de cobro instantaneo sin comisiones para comercios en Mexico. Impulsado por CoDi via el API de pey.',
         theme_color: '#071124',
         background_color: '#071124',
         display: 'standalone',

@@ -82,7 +82,7 @@ async function rawFetchJson(path, options = {}) {
   } catch (err) {
     if (err.name === 'AbortError') {
       throw new Error(
-        'La red tardo demasiado en responder. Tu llave de idempotencia protege contra cobros duplicados; intenta de nuevo.'
+        'La red tardo demasiado en responder. Puedes reintentar con seguridad sin duplicar el cobro.'
       );
     }
     if (err instanceof TypeError) {

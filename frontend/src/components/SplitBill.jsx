@@ -40,11 +40,11 @@ export default function SplitBill({
   onOpenVerify,
   onRefreshKpis
 }) {
-  const [totalInput, setTotalInput] = useState('3.00');
-  const [concept, setConcept] = useState('Cuenta dividida');
+  const [totalInput, setTotalInput] = useState('300.00');
+  const [concept, setConcept] = useState('');
   const [splitCount, setSplitCount] = useState(3);
   const [customMode, setCustomMode] = useState(false);
-  const [customParts, setCustomParts] = useState(() => computeEvenShares(300, 3));
+  const [customParts, setCustomParts] = useState(() => computeEvenShares(30000, 3));
   const [selectedPartIndex, setSelectedPartIndex] = useState(0);
   const [idempotencyKey, setIdempotencyKey] = useState(() => newIdempotencyKey());
   const [submitting, setSubmitting] = useState(false);
@@ -297,38 +297,11 @@ export default function SplitBill({
             <Users className="w-5 h-5 text-sky-400" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-white">Cobro Dividido (Split-Bill)</h2>
+            <h2 className="text-lg font-bold text-white">Dividir cuenta</h2>
             <p className="text-xs text-slate-400">
-              Genera multiples cobros CoDi reales en pey con seguimiento grupal en vivo
+              Crea un cobro CoDi independiente por persona con progreso en vivo
             </p>
           </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setTotalInput('0.03');
-              setSplitCount(3);
-              setCustomMode(false);
-              setIdempotencyKey(newIdempotencyKey());
-            }}
-            className="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-semibold hover:bg-emerald-500/30 transition-colors"
-          >
-            Prueba: $0.03 entre 3
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setTotalInput('3.00');
-              setSplitCount(3);
-              setCustomMode(false);
-              setIdempotencyKey(newIdempotencyKey());
-            }}
-            className="px-3 py-1.5 rounded-xl bg-white/[0.07] border border-white/15 text-slate-200 text-xs font-semibold hover:bg-white/[0.14] transition-colors"
-          >
-            $3.00 entre 3
-          </button>
         </div>
       </div>
 

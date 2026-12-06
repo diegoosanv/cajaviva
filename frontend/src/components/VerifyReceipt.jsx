@@ -222,9 +222,16 @@ export default function VerifyReceipt({ initialFolio, querySearch, onBackToPOS }
           </div>
         )}
 
-        <p className="text-center text-[11px] text-slate-400">
-          CajaViva | Impulsado por CoDi via el API de pey
-        </p>
+        <div className="flex flex-col items-center gap-2 pt-2">
+          <img
+            src="/brand/pey-codi-oscuro.svg"
+            alt="pey y CoDi"
+            className="h-5 w-auto opacity-85"
+          />
+          <p className="text-center text-[11px] text-slate-400">
+            CajaViva | Impulsado por CoDi via el API de pey
+          </p>
+        </div>
       </div>
     </div>
   );

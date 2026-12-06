@@ -9,7 +9,8 @@ import {
   Check,
   Radio,
   AlertTriangle,
-  Send
+  Send,
+  MessageCircle
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useWebNFC } from '../hooks/useWebNFC';
@@ -66,6 +67,10 @@ export default function QRDisplay({
     (secondsLeft !== null && secondsLeft <= 0);
 
   const publicPayUrl = payment.payment_url || `${window.location.origin}/pay/${payment.id}`;
+  const whatsappText = encodeURIComponent(
+    `Hola, aqui tienes tu enlace de cobro CoDi sin comision por ${formatCentsMXN(payment.amount_cents)} MXN (${order.concept}): ${publicPayUrl}`
+  );
+  const whatsappUrl = `https://wa.me/?text=${whatsappText}`;
 
   const handleReconcile = async () => {
     setReconciling(true);
@@ -75,12 +80,12 @@ export default function QRDisplay({
       onOrderUpdated?.(updated);
       const updatedPart = updated.payments?.find((p) => p.id === payment.id);
       if (updatedPart?.status === 'PAID') {
-        setReconcileFeedback('Pago confirmado directamente en el API de pey.');
+        setReconcileFeedback('Pago confirmado correctamente.');
       } else {
-        setReconcileFeedback('Consultado en pey: el cobro sigue en espera de autorizacion bancaria.');
+        setReconcileFeedback('El cobro sigue pendiente de autorizacion en el banco del cliente.');
       }
     } catch (err) {
-      setReconcileFeedback(err.message || 'No se pudo consultar el estado en pey.');
+      setReconcileFeedback(err.message || 'No se pudo consultar el estado del pago.');
     } finally {
       setReconciling(false);
     }
@@ -138,7 +143,7 @@ export default function QRDisplay({
                 connectionState === 'conectado' ? 'text-emerald-400' : 'text-amber-400'
               }`}
             />
-            {connectionState === 'conectado' ? 'Escucha en vivo activa' : 'Respaldo automatico'}
+            {connectionState === 'conectado' ? 'Confirmacion en vivo' : 'Verificacion automatica'}
           </span>
         </div>
 
@@ -146,28 +151,36 @@ export default function QRDisplay({
       </div>
 
       <div className="text-center space-y-1">
-        <p className="text-xs uppercase tracking-wider text-sky-300 font-semibold">{payment.label}</p>
-        <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+        {order.split_count > 1 && (
+          <p className="text-xs uppercase tracking-wider text-sky-300 font-semibold">{payment.label}</p>
+        )}
+        <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight font-mono">
           {formatCentsMXN(payment.amount_cents)}{' '}
-          <span className="text-base font-semibold text-slate-400">MXN</span>
+          <span className="text-base font-sans font-semibold text-slate-400">MXN</span>
         </div>
         <p className="text-sm text-slate-300">{order.concept}</p>
       </div>
 
+      {/* QR sobre blanco puro #FFFFFF con logotipo oficial pey + CoDi */}
       <div className="flex flex-col items-center">
         {isExpired ? (
           <div className="w-64 h-64 rounded-2xl bg-rose-950/50 border border-rose-400/30 flex flex-col items-center justify-center p-6 text-center space-y-2">
             <AlertTriangle className="w-10 h-10 text-rose-400" />
-            <p className="text-sm font-semibold text-rose-200">El tiempo de este QR vencio</p>
+            <p className="text-sm font-semibold text-rose-200">El codigo QR vencio</p>
             <p className="text-xs text-slate-300">
-              Genera un nuevo cobro para evitar rechazos en la app bancaria del cliente.
+              Genera un nuevo cobro para que el cliente pueda autorizarlo sin error.
             </p>
           </div>
         ) : (
           <div
-            className="rounded-2xl shadow-2xl p-5 flex flex-col items-center"
+            className="rounded-2xl shadow-2xl px-6 py-5 flex flex-col items-center"
             style={{ backgroundColor: '#FFFFFF' }}
           >
+            <img
+              src="/brand/pey-codi-claro.svg"
+              alt="pey y CoDi"
+              className="h-7 w-auto mb-3"
+            />
             <QRCodeSVG
               value={payment.qr_payload}
               size={224}
@@ -177,31 +190,24 @@ export default function QRDisplay({
               includeMargin={false}
             />
             <span className="mt-3 text-[11px] font-semibold tracking-wide text-slate-700">
-              Escanea desde cualquier app bancaria con CoDi
+              Escanea desde la seccion CoDi de tu banco
             </span>
           </div>
         )}
 
         <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-slate-400 font-mono">
-          <span>Ref CoDi: {payment.num_ref}</span>
+          <span>Ref: {payment.num_ref}</span>
           {payment.pey_charge_id && <span>IDC: {payment.pey_charge_id}</span>}
         </div>
       </div>
 
-      <div className="rounded-xl bg-emerald-500/10 border border-emerald-400/25 px-4 py-2.5 text-xs text-emerald-200 flex flex-wrap items-center justify-between gap-2">
-        <span>Cobras: {formatCentsMXN(payment.amount_cents)}</span>
-        <span>Comision CoDi: $0.00</span>
-        <span className="font-bold text-emerald-300">
-          Recibes al instante: {formatCentsMXN(payment.amount_cents)}
-        </span>
-      </div>
-
+      {/* Envio directo al celular por CoDi Push */}
       {!isExpired && (
         <form onSubmit={handleSendPush} className="superficie-glass-suave p-3.5 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <label htmlFor={`push-${payment.id}`} className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
               <Smartphone className="w-4 h-4 text-sky-400" />
-              Enviar cobro directo al celular (CoDi Push)
+              Enviar cobro al celular (CoDi Push)
             </label>
             {payment.push_phone_masked && (
               <span className="text-[11px] text-emerald-300 font-mono">
@@ -217,7 +223,7 @@ export default function QRDisplay({
               maxLength={10}
               value={pushPhone}
               onChange={(e) => setPushPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-              placeholder="Ej. 5512345678 (10 digitos)"
+              placeholder="Celular a 10 digitos"
               className="flex-1 rounded-xl bg-slate-950/70 border border-white/15 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-sky-400 font-mono"
             />
             <button
@@ -233,26 +239,38 @@ export default function QRDisplay({
         </form>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <button
-          type="button"
-          onClick={() => writePaymentUrlToTag(publicPayUrl)}
-          disabled={isExpired}
-          className="boton-secundario py-2.5 px-3 text-xs"
-        >
-          <Nfc className="w-4 h-4 text-sky-400" />
-          {nfcSupported ? 'Grabar en Tag NFC' : 'Tap-to-CoDi (Web NFC)'}
-        </button>
+      {/* Opciones de cobro a distancia y sin contacto */}
+      {!isExpired && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="boton-secundario py-2.5 px-3 text-xs"
+          >
+            <MessageCircle className="w-4 h-4 text-emerald-400" />
+            WhatsApp
+          </a>
 
-        <button
-          type="button"
-          onClick={handleCopyPayUrl}
-          className="boton-secundario py-2.5 px-3 text-xs"
-        >
-          {copiedLink ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-slate-300" />}
-          {copiedLink ? 'Enlace copiado' : 'Copiar enlace /pay'}
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={handleCopyPayUrl}
+            className="boton-secundario py-2.5 px-3 text-xs"
+          >
+            {copiedLink ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-slate-300" />}
+            {copiedLink ? 'Copiado' : 'Copiar enlace'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => writePaymentUrlToTag(publicPayUrl)}
+            className="boton-secundario py-2.5 px-3 text-xs"
+          >
+            <Nfc className="w-4 h-4 text-sky-400" />
+            {nfcSupported ? 'Grabar NFC' : 'Etiqueta NFC'}
+          </button>
+        </div>
+      )}
 
       {nfcStatus !== 'inactivo' && nfcMessage && (
         <div
@@ -268,7 +286,7 @@ export default function QRDisplay({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
         <button
           type="button"
           onClick={handleReconcile}
@@ -276,7 +294,7 @@ export default function QRDisplay({
           className="boton-secundario py-2 px-3.5 text-xs"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${reconciling ? 'animate-spin' : ''}`} />
-          {reconciling ? 'Consultando pey...' : 'Verificar directo en Banxico / pey'}
+          {reconciling ? 'Consultando...' : 'Consultar estado del pago'}
         </button>
 
         {onCancelOrReset && (

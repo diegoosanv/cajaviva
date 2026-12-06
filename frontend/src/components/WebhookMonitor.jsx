@@ -117,11 +117,11 @@ export default function WebhookMonitor({ authSession, onRequireAdmin }) {
             <Activity className="w-6 h-6 text-sky-400" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-white">Monitor de Webhooks en Vivo</h2>
+            <h2 className="text-lg font-bold text-white">Eventos de pago en vivo</h2>
             <p className="text-xs text-slate-300 leading-relaxed max-w-2xl">
-              Auditoria tecnica en tiempo real para jueces. Cada peticion recibida en{' '}
-              <code className="text-sky-300 font-mono">POST /webhooks/pey</code> se valida con{' '}
-              <code className="text-sky-300 font-mono">Standard Webhooks</code>; las cuentas CLABE y celulares se enmascaran antes de almacenarse.
+              Notificaciones recibidas en{' '}
+              <code className="text-sky-300 font-mono">POST /webhooks/pey</code> validadas con{' '}
+              <code className="text-sky-300 font-mono">Standard Webhooks</code>; las cuentas CLABE y celulares se enmascaran automaticamente.
             </p>
           </div>
         </div>

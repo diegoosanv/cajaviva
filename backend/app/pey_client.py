@@ -136,6 +136,12 @@ class PeyClient:
                 error_type="CALL_LIMIT_REACHED",
             )
         if status == 400:
+            if "codi enabled" in detail_msg.lower():
+                return PeyAPIError(
+                    "Tu llave de pey aun no tiene vinculada una cuenta bancaria CoDi activa. En portal.pey.mx vincula una cuenta CoDi en estado ACTIVE a tu API Key.",
+                    status_code=400,
+                    error_type="CODI_ACCOUNT_NOT_ENABLED",
+                )
             clean_reason = f" Detalle: {detail_msg}" if detail_msg else ""
             return PeyAPIError(
                 f"Parametros rechazados por Banxico / pey.{clean_reason}",
@@ -182,7 +188,7 @@ class PeyClient:
                 response = await client.post("/codi/qr", content=encode_pey_json(payload))
         except httpx.TimeoutException as exc:
             raise PeyAPIError(
-                "Tiempo de espera agotado al solicitar el QR a Banxico / pey. Tu cobro cuenta con llave de idempotencia; puedes reintentar sin riesgo de duplicar.",
+                "Tiempo de espera agotado al solicitar el QR a Banxico / pey. Puedes reintentar con seguridad sin riesgo de duplicar el cobro.",
                 status_code=504,
                 error_type="TIMEOUT",
             ) from exc

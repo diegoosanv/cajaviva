@@ -214,9 +214,14 @@ export default function PublicPayView({ paymentId }) {
                 </div>
               ) : (
                 <div
-                  className="p-5 rounded-2xl shadow-2xl flex flex-col items-center"
+                  className="px-6 py-5 rounded-2xl shadow-2xl flex flex-col items-center"
                   style={{ backgroundColor: '#FFFFFF' }}
                 >
+                  <img
+                    src="/brand/pey-codi-claro.svg"
+                    alt="pey y CoDi"
+                    className="h-7 w-auto mb-3"
+                  />
                   <QRCodeSVG
                     value={payData.qr_payload}
                     size={216}
@@ -226,7 +231,7 @@ export default function PublicPayView({ paymentId }) {
                     includeMargin={false}
                   />
                   <span className="mt-2.5 text-[11px] font-semibold text-slate-700">
-                    Escanea con la app de tu banco (CoDi)
+                    Escanea desde la seccion CoDi de tu app bancaria
                   </span>
                 </div>
               )}

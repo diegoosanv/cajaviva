@@ -36,7 +36,7 @@ from .security import (
 router = APIRouter(tags=["autenticacion_y_seguridad"])
 
 MAX_FAILED_ATTEMPTS = 5
-LOCKOUT_MINUTES = 15
+LOCKOUT_MINUTES = 5
 DUMMY_HASH = "pbkdf2_sha256$600000$" + "00" * 16 + "$" + "11" * 32
 GENERIC_AUTH_ERROR = "Credenciales incorrectas o cuenta temporalmente restringida."
 

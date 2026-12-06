@@ -5,8 +5,7 @@ import GlassSidebar from './components/GlassSidebar';
 import QuickPOS from './components/QuickPOS';
 import SplitBill from './components/SplitBill';
 import OrderHistory from './components/OrderHistory';
-import WebhookMonitor from './components/WebhookMonitor';
-import AdminSecurityPanel from './components/AdminSecurityPanel';
+import AdminConsole from './components/AdminConsole';
 import VerifyReceipt from './components/VerifyReceipt';
 import PublicPayView from './components/PublicPayView';
 
@@ -25,10 +24,11 @@ function parseLocation(pathname, search = '') {
   if (clean.startsWith('/pay/')) {
     return { view: 'pay', paymentId: decodeURIComponent(clean.slice('/pay/'.length)), search };
   }
+  if (clean === '/admin' || clean === '/seguridad' || clean === '/webhooks') {
+    return { view: 'admin', search };
+  }
   if (clean === '/split') return { view: 'split', search };
   if (clean === '/historial') return { view: 'historial', search };
-  if (clean === '/webhooks') return { view: 'webhooks', search };
-  if (clean === '/seguridad') return { view: 'seguridad', search };
   return { view: 'caja', search };
 }
 
@@ -40,6 +40,7 @@ export default function App() {
   const [activeSplitOrderId, setActiveSplitOrderId] = useState(null);
   const [health, setHealth] = useState(null);
   const [kpis, setKpis] = useState(null);
+  const [recentOrders, setRecentOrders] = useState([]);
   const [authSession, setAuthSession] = useState(null);
   const [networkOnline, setNetworkOnline] = useState(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
@@ -82,15 +83,16 @@ export default function App() {
       setHealth(h);
 
       if (!sess?.require_auth_for_pos || sess?.authenticated) {
-        const k = await api.getKpis();
+        const [k, latest] = await Promise.all([api.getKpis(), api.listOrders('TODOS', 6)]);
         setKpis(k);
+        setRecentOrders(latest || []);
       }
     } catch {
       // Mantiene ultimo estado conocido ante microcorte
     }
   }, []);
 
-  // Las rutas publicas del cliente (/pay y /verificar) jamas consultan sesion ni KPIs del comercio
+  // Las rutas publicas de clientes (/pay y /verificar) jamas consultan sesion ni ventas del comercio
   useEffect(() => {
     if (!isPublicCustomerRoute) {
       refreshSystemStatus();
@@ -109,6 +111,19 @@ export default function App() {
 
   if (route.view === 'pay') {
     return <PublicPayView paymentId={route.paymentId} />;
+  }
+
+  if (route.view === 'admin') {
+    return (
+      <AdminConsole
+        authSession={authSession}
+        onAuthChanged={(nextSess) => {
+          setAuthSession(nextSess);
+          refreshSystemStatus();
+        }}
+        onBackToPOS={() => navigate('/caja')}
+      />
+    );
   }
 
   const handleOpenVerify = (verifyPathOrFolio) => {
@@ -130,6 +145,18 @@ export default function App() {
   };
 
   const posLocked = Boolean(authSession?.require_auth_for_pos && !authSession?.authenticated);
+  if (posLocked) {
+    return (
+      <AdminConsole
+        authSession={authSession}
+        onAuthChanged={(nextSess) => {
+          setAuthSession(nextSess);
+          refreshSystemStatus();
+        }}
+        onBackToPOS={() => navigate('/caja')}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row">
@@ -138,91 +165,54 @@ export default function App() {
         onNavigate={navigate}
         voiceEnabled={voiceEnabled}
         onToggleVoice={toggleVoice}
-        onTestVoice={() => speakText('Escudo anti estafas activo en CajaViva', true)}
-        health={health}
+        onTestVoice={() => speakText('Aviso por voz listo en CajaViva', true)}
         networkOnline={networkOnline}
       />
 
       <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 pt-5 pb-24 lg:py-7">
         <div className="max-w-6xl mx-auto space-y-6">
           {health && !health.pey_configured && (
-            <div className="rounded-2xl bg-amber-500/15 border border-amber-400/35 px-4 py-3 text-xs text-amber-100 flex flex-wrap items-center justify-between gap-2">
-              <span>
-                <strong>Modo preparacion local:</strong> Configura tus credenciales productivas de pey en el archivo{' '}
-                <code className="font-mono text-amber-200">.env</code> del servidor para emitir cobros CoDi reales.
-              </span>
-              <span className="font-mono text-[11px] text-amber-300">Cero QRs simulados</span>
+            <div className="rounded-2xl bg-amber-500/15 border border-amber-400/35 px-4 py-3 text-xs text-amber-100">
+              La cuenta de cobro CoDi aun no esta conectada en el servidor.
             </div>
           )}
 
           {health && health.pey_configured && !health.webhook_secret_configured && (
-            <div className="rounded-2xl bg-amber-500/15 border border-amber-400/35 px-4 py-3 text-xs text-amber-100 flex flex-wrap items-center justify-between gap-2">
-              <span>
-                <strong>Aviso de Webhook:</strong> La generacion de QR CoDi ya esta activa, pero falta registrar la URL del webhook en{' '}
-                <code className="font-mono text-amber-200">portal.pey.mx</code> y guardar su secreto en el servidor para activar el aviso automatico en vivo. Mientras tanto puedes usar el boton de verificacion directa.
-              </span>
-              <span className="font-mono text-[11px] text-amber-300">Falta secreto webhook</span>
+            <div className="rounded-2xl bg-amber-500/15 border border-amber-400/35 px-4 py-3 text-xs text-amber-100">
+              Las confirmaciones automaticas requieren configurar el secreto de webhook en el servidor.
             </div>
           )}
 
-          {posLocked && route.view !== 'seguridad' ? (
-            <AdminSecurityPanel
-              authSession={authSession}
-              onAuthChanged={(nextSess) => {
-                setAuthSession(nextSess);
-                refreshSystemStatus();
-              }}
+          {route.view === 'caja' && (
+            <QuickPOS
+              activeOrderId={activePosOrderId}
+              recentOrders={recentOrders}
+              onSelectOrderId={setActivePosOrderId}
+              onInspectOrder={handleInspectOrder}
+              onPaymentConfirmedVoice={announcePayment}
+              onOpenVerify={handleOpenVerify}
+              onRefreshKpis={refreshSystemStatus}
             />
-          ) : (
-            <>
-              {route.view === 'caja' && (
-                <QuickPOS
-                  activeOrderId={activePosOrderId}
-                  onSelectOrderId={setActivePosOrderId}
-                  onPaymentConfirmedVoice={announcePayment}
-                  onOpenVerify={handleOpenVerify}
-                  onRefreshKpis={refreshSystemStatus}
-                />
-              )}
+          )}
 
-              {route.view === 'split' && (
-                <SplitBill
-                  activeSplitOrderId={activeSplitOrderId}
-                  onSelectSplitOrderId={setActiveSplitOrderId}
-                  onPaymentConfirmedVoice={announcePayment}
-                  onOpenVerify={handleOpenVerify}
-                  onRefreshKpis={refreshSystemStatus}
-                />
-              )}
+          {route.view === 'split' && (
+            <SplitBill
+              activeSplitOrderId={activeSplitOrderId}
+              onSelectSplitOrderId={setActiveSplitOrderId}
+              onPaymentConfirmedVoice={announcePayment}
+              onOpenVerify={handleOpenVerify}
+              onRefreshKpis={refreshSystemStatus}
+            />
+          )}
 
-              {route.view === 'historial' && (
-                <OrderHistory
-                  kpis={kpis}
-                  authSession={authSession}
-                  onRequireAdmin={() => navigate('/seguridad')}
-                  onRefreshKpis={refreshSystemStatus}
-                  onInspectOrder={handleInspectOrder}
-                  onOpenVerify={handleOpenVerify}
-                />
-              )}
-
-              {route.view === 'webhooks' && (
-                <WebhookMonitor
-                  authSession={authSession}
-                  onRequireAdmin={() => navigate('/seguridad')}
-                />
-              )}
-
-              {route.view === 'seguridad' && (
-                <AdminSecurityPanel
-                  authSession={authSession}
-                  onAuthChanged={(nextSess) => {
-                    setAuthSession(nextSess);
-                    refreshSystemStatus();
-                  }}
-                />
-              )}
-            </>
+          {route.view === 'historial' && (
+            <OrderHistory
+              kpis={kpis}
+              authSession={authSession}
+              onRefreshKpis={refreshSystemStatus}
+              onInspectOrder={handleInspectOrder}
+              onOpenVerify={handleOpenVerify}
+            />
           )}
         </div>
       </main>

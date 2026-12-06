@@ -73,7 +73,7 @@ settings_boot = get_settings()
 
 app = FastAPI(
     title="CajaViva API",
-    description="Punto de cobro instantaneo con escudo anti-estafas. Impulsado por CoDi via el API de pey.",
+    description="Punto de cobro instantaneo sin comisiones para comercios en Mexico. Impulsado por CoDi via el API de pey.",
     version="1.2.0",
     lifespan=lifespan,
     docs_url=None if settings_boot.is_production else "/docs",
