@@ -446,6 +446,14 @@ def apply_security_headers(response: Response, settings: Settings, path: str) ->
 
     if path.startswith("/api/auth") or path.startswith("/api/admin") or path.startswith("/api/webhooks"):
         response.headers["Cache-Control"] = "no-store, max-age=0"
+    elif path.startswith("/assets/"):
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif path in ("/", "/index.html", "/sw.js", "/registerSW.js", "/manifest.webmanifest") or (
+        not path.startswith("/api/")
+        and not path.startswith("/brand/")
+        and not path.endswith((".svg", ".png", ".ico", ".js", ".css"))
+    ):
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
 
 
 class SecurityShieldMiddleware(BaseHTTPMiddleware):
