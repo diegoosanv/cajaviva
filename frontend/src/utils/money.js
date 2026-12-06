@@ -11,6 +11,14 @@ export function formatCentsMXN(cents) {
   return `${negative ? '-' : ''}$${pesosFormatted}.${centavosFormatted}`;
 }
 
+export function formatCentsPlain(cents) {
+  const safe = Math.max(0, Number.isInteger(cents) ? cents : Math.trunc(Number(cents) || 0));
+  const pesos = Math.trunc(safe / 100);
+  const centavos = safe % 100;
+  const pesosFormatted = pesos.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return `${pesosFormatted}.${String(centavos).padStart(2, '0')}`;
+}
+
 export function parseInputToCents(rawText) {
   if (!rawText) return 0;
   const cleaned = String(rawText).replace(/[^0-9.]/g, '');

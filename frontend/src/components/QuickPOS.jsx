@@ -15,20 +15,14 @@ import { useOrderSSE } from '../hooks/useOrderSSE';
 import {
   estimateSavedCommissionCents,
   formatCentsMXN,
+  formatCentsPlain,
   parseInputToCents
 } from '../utils/money';
 import QRDisplay from './QRDisplay';
 import PaymentSuccess from './PaymentSuccess';
 
-const QUICK_AMOUNTS = [
-  { label: '$20', valueStr: '20.00' },
-  { label: '$50', valueStr: '50.00' },
-  { label: '$100', valueStr: '100.00' },
-  { label: '$200', valueStr: '200.00' },
-  { label: '$500', valueStr: '500.00' }
-];
-
-const KEYPAD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'DEL'];
+const MAX_AMOUNT_CENTS = 100_000_000;
+const KEYPAD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', 'DEL'];
 
 function MiniStatusPill({ status }) {
   if (status === 'PAID') {
@@ -64,7 +58,7 @@ export default function QuickPOS({
   onOpenVerify,
   onRefreshKpis
 }) {
-  const [amountInput, setAmountInput] = useState('');
+  const [amountCents, setAmountCents] = useState(0);
   const [concept, setConcept] = useState('');
   const [optionalPhone, setOptionalPhone] = useState('');
   const [idempotencyKey, setIdempotencyKey] = useState(() => newIdempotencyKey());
@@ -93,39 +87,107 @@ export default function QuickPOS({
     }
   );
 
-  const amountCents = parseInputToCents(amountInput);
   const savedCents = estimateSavedCommissionCents(amountCents);
+  const formattedAmount = formatCentsPlain(amountCents);
 
-  const updateAmountSafely = (nextRaw) => {
+  const resetAmountFeedback = () => {
     setErrorMsg('');
     setErrorField(null);
     setIdempotencyKey(newIdempotencyKey());
-    setAmountInput(nextRaw);
+  };
+
+  const updateAmountCents = (nextCents) => {
+    const safe = Math.max(0, Math.trunc(nextCents || 0));
+    if (safe > MAX_AMOUNT_CENTS) return;
+    resetAmountFeedback();
+    setAmountCents(safe);
+  };
+
+  const appendDigit = (digit) => {
+    resetAmountFeedback();
+    setAmountCents((prev) => {
+      const next = prev * 10 + digit;
+      return next <= MAX_AMOUNT_CENTS ? next : prev;
+    });
+  };
+
+  const appendDoubleZero = () => {
+    resetAmountFeedback();
+    setAmountCents((prev) => {
+      if (prev === 0) return 0;
+      const next = prev * 100;
+      return next <= MAX_AMOUNT_CENTS ? next : prev;
+    });
+  };
+
+  const removeLastDigit = () => {
+    resetAmountFeedback();
+    setAmountCents((prev) => Math.trunc(prev / 10));
   };
 
   const handleKeypadPress = (key) => {
-    setErrorMsg('');
-    setErrorField(null);
-    setIdempotencyKey(newIdempotencyKey());
-
     if (key === 'DEL') {
-      setAmountInput((prev) => (prev.length <= 1 ? '' : prev.slice(0, -1)));
+      removeLastDigit();
       return;
     }
+    if (key === '00') {
+      appendDoubleZero();
+      return;
+    }
+    appendDigit(Number(key));
+  };
 
-    setAmountInput((prev) => {
-      if (key === '.') {
-        if (prev.includes('.')) return prev;
-        return prev === '' ? '0.' : `${prev}.`;
-      }
-      if (prev.includes('.')) {
-        const [, decimals = ''] = prev.split('.');
-        if (decimals.length >= 2) return prev;
-      }
-      const next = prev === '0' ? key : `${prev}${key}`;
-      if (parseInputToCents(next) > 100_000_000) return prev;
-      return next;
-    });
+  const moveCaretToEnd = (inputEl) => {
+    if (!inputEl) return;
+    const end = inputEl.value.length;
+    try {
+      inputEl.setSelectionRange(end, end);
+    } catch {
+      // Algunos navegadores no permiten setSelectionRange en ciertos modos
+    }
+  };
+
+  const handleAmountKeyDown = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key >= '0' && e.key <= '9') {
+      e.preventDefault();
+      appendDigit(Number(e.key));
+      return;
+    }
+    if (e.key === 'Backspace') {
+      e.preventDefault();
+      removeLastDigit();
+      return;
+    }
+    if (e.key === 'Delete' || e.key === 'Escape') {
+      e.preventDefault();
+      updateAmountCents(0);
+      return;
+    }
+    if (e.key === 'Enter' || e.key === 'Tab' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      return;
+    }
+    // Permite eventos de teclados Android (Unidentified/Process) para que los procese onChange
+    if (e.key === 'Unidentified' || e.key === 'Process') {
+      return;
+    }
+    e.preventDefault();
+  };
+
+  const handleAmountChange = (e) => {
+    const digits = e.target.value.replace(/\D/g, '');
+    const parsed = digits ? parseInt(digits, 10) : 0;
+    if (Number.isNaN(parsed) || parsed > MAX_AMOUNT_CENTS) return;
+    updateAmountCents(parsed);
+  };
+
+  const handleAmountPaste = (e) => {
+    e.preventDefault();
+    const pasted = e.clipboardData?.getData('text') || '';
+    const parsed = parseInputToCents(pasted);
+    if (parsed <= MAX_AMOUNT_CENTS) {
+      updateAmountCents(parsed);
+    }
   };
 
   const handleSubmitCharge = async (ev) => {
@@ -171,7 +233,7 @@ export default function QuickPOS({
   const handleResetToNewCharge = () => {
     onSelectOrderId(null);
     setOrder(null);
-    setAmountInput('');
+    setAmountCents(0);
     setConcept('');
     setOptionalPhone('');
     setErrorMsg('');
@@ -225,10 +287,10 @@ export default function QuickPOS({
               Cobro inmediato directo a tu cuenta con CoDi sin comisiones
             </p>
           </div>
-          {amountInput && (
+          {amountCents > 0 && (
             <button
               type="button"
-              onClick={() => updateAmountSafely('')}
+              onClick={() => updateAmountCents(0)}
               className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white min-h-[36px] px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 transition-[transform,background-color,color] duration-150 ease-out active:scale-95 shrink-0"
             >
               <RotateCcw className="size-3.5" aria-hidden="true" />
@@ -237,7 +299,7 @@ export default function QuickPOS({
           )}
         </div>
 
-        {/* Visor del monto */}
+        {/* Visor del monto (entrada de derecha a izquierda con centavos automáticos) */}
         <div
           className={`rounded-2xl bg-noche-950/85 border px-4 py-4 flex items-baseline justify-between gap-3 transition-colors duration-150 focus-within:border-sky-400 focus-within:ring-2 focus-within:ring-sky-400/25 ${
             errorField === 'amount' ? 'border-rose-400/70' : 'border-white/15'
@@ -252,47 +314,21 @@ export default function QuickPOS({
               ref={amountInputRef}
               id="pos-amount"
               type="text"
-              inputMode="decimal"
+              inputMode="numeric"
               aria-label="Monto a cobrar en pesos mexicanos"
               aria-invalid={errorField === 'amount' ? 'true' : undefined}
               aria-describedby={errorMsg ? 'pos-error' : undefined}
-              value={amountInput}
-              onChange={(e) => {
-                const raw = e.target.value.replace(/[^0-9.]/g, '');
-                if (!/^\d*(\.\d{0,2})?$/.test(raw)) return;
-                if (parseInputToCents(raw) > 100_000_000) return;
-                updateAmountSafely(raw);
-              }}
-              placeholder="0.00"
-              className="w-full text-right bg-transparent text-3xl sm:text-4xl font-extrabold text-white placeholder:text-slate-400/50 focus:outline-none font-mono tabular-nums"
+              value={formattedAmount}
+              onKeyDown={handleAmountKeyDown}
+              onChange={handleAmountChange}
+              onPaste={handleAmountPaste}
+              onFocus={(e) => moveCaretToEnd(e.target)}
+              onClick={(e) => moveCaretToEnd(e.target)}
+              className={`w-full text-right bg-transparent text-3xl sm:text-4xl font-extrabold focus:outline-none font-mono tabular-nums transition-colors duration-150 ${
+                amountCents === 0 ? 'text-slate-400/60' : 'text-white'
+              }`}
             />
           </div>
-        </div>
-
-        {/* Atajos de importes frecuentes */}
-        <div
-          role="group"
-          aria-label="Importes rápidos"
-          className="grid grid-cols-5 gap-2"
-        >
-          {QUICK_AMOUNTS.map((preset) => {
-            const isSelected = amountCents > 0 && amountCents === parseInputToCents(preset.valueStr);
-            return (
-              <button
-                key={preset.label}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => updateAmountSafely(preset.valueStr)}
-                className={`min-h-[42px] py-2 rounded-xl border text-xs sm:text-sm font-semibold font-mono tabular-nums touch-manipulation transition-[transform,background-color,border-color,color] duration-150 ease-out active:scale-[0.96] ${
-                  isSelected
-                    ? 'bg-blue-600 border-blue-400/60 text-white shadow-sm'
-                    : 'bg-white/[0.06] hover:bg-white/[0.13] border-white/10 text-slate-200'
-                }`}
-              >
-                {preset.label}
-              </button>
-            );
-          })}
         </div>
 
         {/* Teclado numérico táctil */}
@@ -303,12 +339,14 @@ export default function QuickPOS({
         >
           {KEYPAD_KEYS.map((key) => {
             const isDelete = key === 'DEL';
-            const isDot = key === '.';
+            const isDoubleZero = key === '00';
             return (
               <button
                 key={key}
                 type="button"
-                aria-label={isDelete ? 'Borrar último dígito' : isDot ? 'Punto decimal' : key}
+                aria-label={
+                  isDelete ? 'Borrar último dígito' : isDoubleZero ? 'Agregar doble cero' : key
+                }
                 onClick={() => handleKeypadPress(key)}
                 className={`h-14 sm:h-[58px] rounded-2xl border text-xl font-bold font-mono tabular-nums flex items-center justify-center touch-manipulation transition-[transform,background-color,border-color] duration-150 ease-out active:scale-[0.95] ${
                   isDelete
@@ -407,7 +445,7 @@ export default function QuickPOS({
           </button>
           {amountCents < 1 && (
             <p id="pos-submit-hint" className="text-xs text-slate-400 text-center">
-              Escribe un importe o toca un monto rápido para activar el cobro CoDi.
+              Ingresa los dígitos del importe para activar el cobro CoDi.
             </p>
           )}
         </div>
