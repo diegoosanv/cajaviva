@@ -36,7 +36,7 @@ function computeEvenShares(totalCents, count) {
 export default function SplitBill({
   activeSplitOrderId,
   onSelectSplitOrderId,
-  onPaymentConfirmedVoice,
+  onPaymentConfirmedSound,
   onOpenVerify,
   onRefreshKpis
 }) {
@@ -49,6 +49,7 @@ export default function SplitBill({
   const [idempotencyKey, setIdempotencyKey] = useState(() => newIdempotencyKey());
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [pushWarningState, setPushWarningState] = useState({ orderId: null, messages: [] });
 
   const totalCents = parseInputToCents(totalInput);
 
@@ -65,14 +66,14 @@ export default function SplitBill({
 
   const handlePartConfirmed = useCallback(
     (updatedOrder, deltaCents) => {
-      if (deltaCents > 0) {
-        onPaymentConfirmedVoice?.(deltaCents);
-      } else if (updatedOrder.status === 'PAID') {
-        onPaymentConfirmedVoice?.(updatedOrder.total_cents);
+      if (updatedOrder.status === 'PAID') {
+        onPaymentConfirmedSound?.('full');
+      } else if (deltaCents > 0) {
+        onPaymentConfirmedSound?.('partial');
       }
       onRefreshKpis?.();
     },
-    [onPaymentConfirmedVoice, onRefreshKpis]
+    [onPaymentConfirmedSound, onRefreshKpis]
   );
 
   const { order, setOrder, applyOrderUpdate, connectionState, duplicateAlert } = useOrderSSE(
@@ -148,6 +149,7 @@ export default function SplitBill({
         idempotencyKey
       );
       applyOrderUpdate(created, 'created');
+      setPushWarningState({ orderId: created.id, messages: created.push_warnings || [] });
       setSelectedPartIndex(0);
       onSelectSplitOrderId(created.id);
       onRefreshKpis?.();
@@ -163,6 +165,7 @@ export default function SplitBill({
     setOrder(null);
     setSelectedPartIndex(0);
     setErrorMsg('');
+    setPushWarningState({ orderId: null, messages: [] });
     setIdempotencyKey(newIdempotencyKey());
   };
 
@@ -172,7 +175,7 @@ export default function SplitBill({
         <PaymentSuccess
           order={order}
           duplicateAlert={duplicateAlert}
-          onReplayVoice={(cents) => onPaymentConfirmedVoice?.(cents, true)}
+          onReplaySound={() => onPaymentConfirmedSound?.('full', true)}
           onOpenVerify={onOpenVerify}
           onNewCharge={handleResetSplit}
         />
@@ -187,9 +190,26 @@ export default function SplitBill({
       Math.trunc(((order.paid_cents || 0) * 100) / Math.max(1, order.total_cents))
     );
     const activePayment = order.payments[selectedPartIndex] || order.payments[0];
+    const activePushWarnings =
+      pushWarningState.orderId === order.id ? pushWarningState.messages : [];
 
     return (
       <div className="space-y-5 max-w-4xl mx-auto anim-entrada">
+        {activePushWarnings.length > 0 && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-2xl bg-amber-500/15 border border-amber-400/40 p-4 flex items-start gap-2.5 text-xs text-amber-100"
+          >
+            <AlertCircle className="size-4 text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-1">
+              {activePushWarnings.map((msg, idx) => (
+                <p key={idx}>{msg}</p>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Barra de progreso global en tiempo real (compositor GPU: transform scaleX) */}
         <section className="superficie-glass p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -200,7 +220,7 @@ export default function SplitBill({
               </p>
             </div>
             <div className="text-right">
-              <div className="text-xl font-extrabold text-emerald-400 font-mono tabular-nums">
+              <div className="text-xl font-extrabold text-sky-300 font-mono tabular-nums">
                 {formatCentsMXN(order.paid_cents || 0)}{' '}
                 <span className="text-xs text-slate-300 font-normal">
                   de {formatCentsMXN(order.total_cents)}
@@ -219,7 +239,7 @@ export default function SplitBill({
             className="w-full h-3 rounded-full bg-noche-950/90 border border-white/10 overflow-hidden"
           >
             <div
-              className="h-full w-full bg-emerald-400 origin-left transition-transform duration-300 ease-out"
+              className="h-full w-full bg-sky-400 origin-left transition-transform duration-300 ease-out"
               style={{ transform: `scaleX(${progressPct / 100})` }}
             />
           </div>
@@ -246,12 +266,12 @@ export default function SplitBill({
                     isSelected
                       ? 'bg-white text-noche-900 border-white shadow-md'
                       : isPaid
-                      ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35 hover:bg-emerald-500/20'
+                      ? 'bg-sky-500/15 text-sky-200 border-sky-400/35 hover:bg-sky-500/20'
                       : 'bg-white/[0.06] text-slate-200 border-white/10 hover:bg-white/[0.12]'
                   }`}
                 >
                   {isPaid ? (
-                    <CheckCircle2 className="size-4 text-emerald-500 shrink-0" aria-hidden="true" />
+                    <CheckCircle2 className="size-4 text-sky-400 shrink-0" aria-hidden="true" />
                   ) : (
                     <Clock className="size-4 text-amber-400 shrink-0" aria-hidden="true" />
                   )}
@@ -270,14 +290,14 @@ export default function SplitBill({
           aria-labelledby={`split-tab-${activePayment.id}`}
         >
           {activePayment.status === 'PAID' ? (
-            <div className="superficie-glass p-6 border-emerald-400/45 bg-emerald-950/60 space-y-3 max-w-xl mx-auto anim-exito">
+            <div className="superficie-glass p-6 border-sky-400/45 bg-blue-950/75 space-y-3 max-w-xl mx-auto anim-exito">
               <div className="flex items-center gap-3">
-                <CheckCircle2 className="size-7 text-emerald-400 shrink-0" aria-hidden="true" />
+                <CheckCircle2 className="size-7 text-sky-400 shrink-0" aria-hidden="true" />
                 <div>
                   <h2 className="text-base font-bold text-white">
                     {activePayment.label} ya liquidó su parte
                   </h2>
-                  <p className="text-xs text-emerald-200 font-mono tabular-nums">
+                  <p className="text-xs text-sky-200 font-mono tabular-nums">
                     Monto: {formatCentsMXN(activePayment.amount_cents)} MXN
                   </p>
                 </div>
@@ -345,7 +365,7 @@ export default function SplitBill({
                 setErrorMsg('');
                 setIdempotencyKey(newIdempotencyKey());
               }}
-              className="campo-entrada px-4 py-3 text-xl font-bold font-mono tabular-nums"
+              className="campo-entrada h-[52px] px-4 py-0 text-xl font-bold font-mono tabular-nums"
             />
           </div>
 
@@ -368,7 +388,7 @@ export default function SplitBill({
                 setIdempotencyKey(newIdempotencyKey());
               }}
               placeholder="Ej. Mesa 4"
-              className="campo-entrada px-4 py-3"
+              className="campo-entrada h-[52px] px-4 py-0"
             />
           </div>
         </div>
@@ -486,7 +506,7 @@ export default function SplitBill({
                     setErrorMsg('');
                     setIdempotencyKey(newIdempotencyKey());
                   }}
-                  className="campo-entrada py-2 text-xs font-mono tabular-nums font-bold text-emerald-300"
+                  className="campo-entrada py-2 text-xs font-mono tabular-nums font-bold text-sky-300"
                 />
               </div>
 
@@ -521,7 +541,7 @@ export default function SplitBill({
             aria-live="polite"
             className={`rounded-xl px-4 py-2.5 text-xs font-mono tabular-nums border ${
               diffCents === 0
-                ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35'
+                ? 'bg-sky-500/15 text-sky-200 border-sky-400/35'
                 : 'bg-amber-500/15 text-amber-100 border-amber-400/35'
             }`}
           >

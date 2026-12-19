@@ -160,7 +160,7 @@ export default function WebhookMonitor({ authSession, onRequireAdmin }) {
             aria-live="polite"
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${
               streamStatus === 'conectado'
-                ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/35'
+                ? 'bg-sky-500/15 text-sky-200 border-sky-400/35'
                 : 'bg-amber-500/15 text-amber-200 border-amber-400/35'
             }`}
           >
@@ -168,7 +168,7 @@ export default function WebhookMonitor({ authSession, onRequireAdmin }) {
               aria-hidden="true"
               className={`size-2 rounded-full ${
                 streamStatus === 'conectado'
-                  ? 'bg-emerald-400 anim-pulso-vivo'
+                  ? 'bg-sky-400 anim-pulso-vivo'
                   : 'bg-amber-400'
               }`}
             />
@@ -242,7 +242,7 @@ export default function WebhookMonitor({ authSession, onRequireAdmin }) {
                   >
                     <div className="flex flex-wrap items-center gap-2.5 min-w-0">
                       {entry.signature_valid ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/35">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/35">
                           <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
                           Firma verificada
                         </span>
@@ -275,7 +275,7 @@ export default function WebhookMonitor({ authSession, onRequireAdmin }) {
                       <span className="px-2 py-0.5 rounded bg-white/[0.08] text-slate-100">
                         HTTP {entry.http_status_returned}
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-white/[0.08] text-emerald-300">
+                      <span className="px-2 py-0.5 rounded bg-white/[0.08] text-sky-300">
                         {entry.processing_ms} ms
                       </span>
                       <span className="text-slate-400">{timestamp}</span>
@@ -297,7 +297,7 @@ export default function WebhookMonitor({ authSession, onRequireAdmin }) {
                         {entry.event_id && <span>webhook-id: {entry.event_id}</span>}
                         {entry.transaction_id && <span>transactionId: {entry.transaction_id}</span>}
                       </div>
-                      <pre className="text-xs font-mono text-emerald-200 overflow-x-auto p-3.5 rounded-xl bg-noche-950/90 border border-white/10">
+                      <pre className="text-xs font-mono text-sky-200 overflow-x-auto p-3.5 rounded-xl bg-noche-950/90 border border-white/10">
                         {entry.payload_json}
                       </pre>
                     </div>

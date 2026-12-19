@@ -25,7 +25,7 @@ const FILTERS = [
 function StatusBadge({ status }) {
   if (status === 'PAID') {
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/35">
+      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/35">
         <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
         Pagado
       </span>
@@ -33,7 +33,7 @@ function StatusBadge({ status }) {
   }
   if (status === 'PARTIAL') {
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/35">
+      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-200 border border-indigo-400/35">
         <Clock className="size-3.5 shrink-0" aria-hidden="true" />
         Parcial
       </span>
@@ -122,8 +122,8 @@ export default function OrderHistory({
       value: formatCentsMXN(paidCents),
       note: `${paidCount} ${paidCount === 1 ? 'venta liquidada' : 'ventas liquidadas'}`,
       badge: 'Liquidado',
-      badgeClass: 'bg-emerald-500/15 text-emerald-200 border-emerald-400/30',
-      accent: 'text-emerald-400',
+      badgeClass: 'bg-sky-500/15 text-sky-200 border-sky-400/35',
+      accent: 'text-sky-400',
       icon: TrendingUp
     },
     {
@@ -131,8 +131,8 @@ export default function OrderHistory({
       value: formatCentsMXN(kpis?.commission_saved_cents || 0),
       note: '$0.00 de comisión con CoDi',
       badge: '0% tarifa',
-      badgeClass: 'bg-sky-500/15 text-sky-200 border-sky-400/30',
-      accent: 'text-sky-400',
+      badgeClass: 'bg-blue-500/20 text-blue-200 border-blue-400/35',
+      accent: 'text-blue-400',
       icon: ShieldCheck
     },
     {
@@ -141,7 +141,7 @@ export default function OrderHistory({
       note: paidCount > 0 ? 'Promedio del día' : 'Sin ventas cerradas aún',
       badge: 'Turno',
       badgeClass: 'bg-white/10 text-slate-200 border-white/15',
-      accent: 'text-emerald-300',
+      accent: 'text-sky-300',
       icon: Receipt
     },
     {
@@ -336,7 +336,7 @@ export default function OrderHistory({
                     </div>
                     <p className="text-sm font-medium text-slate-100 truncate">{ord.concept}</p>
                     {firstTracking && (
-                      <p className="text-xs font-mono tabular-nums text-emerald-300 truncate">
+                      <p className="text-xs font-mono tabular-nums text-sky-300 truncate">
                         Clave de rastreo SPEI: {firstTracking}
                       </p>
                     )}
@@ -371,7 +371,7 @@ export default function OrderHistory({
                           className="boton-secundario min-h-[40px] px-3.5 py-2 text-xs"
                         >
                           <ExternalLink
-                            className="size-3.5 text-emerald-400 shrink-0"
+                            className="size-3.5 text-sky-400 shrink-0"
                             aria-hidden="true"
                           />
                           Recibo

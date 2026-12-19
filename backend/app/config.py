@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     session_secret: str = ""
     admin_username: str = "admin"
     admin_password_hash: str = ""
+    admin_force_reset_from_env: bool = False
     require_auth_for_pos: bool = False
     session_ttl_seconds: int = 28800
     verify_link_ttl_seconds: int = 86400

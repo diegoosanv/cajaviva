@@ -248,17 +248,41 @@ def verify_anonymous_csrf(cookie_nonce: str, header_token: str, settings: Settin
     return hmac.compare_digest(expected, mac_part)
 
 
-def ensure_admin_user_seeded(session: Session, settings: Settings) -> None:
-    if not settings.admin_password_hash.strip():
+def ensure_admin_user_seeded(
+    session: Session,
+    settings: Settings,
+    *,
+    allow_env_reset: bool = False,
+) -> None:
+    target_hash = settings.admin_password_hash.strip()
+    if not target_hash:
         return
     username = settings.admin_username.strip()
     existing = session.exec(select(AdminUser).where(AdminUser.username == username)).first()
     if not existing:
         admin = AdminUser(
             username=username,
-            password_hash=settings.admin_password_hash.strip(),
+            password_hash=target_hash,
         )
         session.add(admin)
+        session.commit()
+        return
+
+    if allow_env_reset and settings.admin_force_reset_from_env and existing.password_hash != target_hash:
+        existing.password_hash = target_hash
+        existing.failed_attempts = 0
+        existing.locked_until = None
+        existing.updated_at = utc_now()
+        session.add(existing)
+        active_sessions = session.exec(
+            select(AdminSession).where(
+                AdminSession.user_id == existing.id,
+                AdminSession.revoked == False,  # noqa: E712
+            )
+        ).all()
+        for item in active_sessions:
+            item.revoked = True
+            session.add(item)
         session.commit()
 
 
@@ -473,7 +497,8 @@ class SecurityShieldMiddleware(BaseHTTPMiddleware):
 
         raw_host_hdr = request.headers.get("host", "").split(":", 1)[0].strip().lower()
         is_internal_health = path == "/api/health" and (
-            raw_host_hdr in ("127.0.0.1", "localhost", "") or raw_host_hdr.endswith(".internal")
+            raw_host_hdr in ("127.0.0.1", "localhost", "", "healthcheck.railway.app")
+            or raw_host_hdr.endswith(".internal")
         )
 
         # 1. Validar Host contra lista permitida

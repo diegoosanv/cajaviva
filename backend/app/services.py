@@ -138,7 +138,11 @@ def refresh_expiration_if_needed(session: Session, order: Order) -> bool:
     return False
 
 
-def build_order_response(order: Order, settings: Optional[Settings] = None) -> OrderResponse:
+def build_order_response(
+    order: Order,
+    settings: Optional[Settings] = None,
+    push_warnings: Optional[list[str]] = None,
+) -> OrderResponse:
     cfg = settings or get_settings()
     payments_sorted = sorted(order.payments, key=lambda p: p.part_number)
     paid_cents = sum(p.amount_cents for p in payments_sorted if p.status == "PAID")
@@ -156,6 +160,7 @@ def build_order_response(order: Order, settings: Optional[Settings] = None) -> O
         expires_at=order.expires_at,
         paid_at=order.paid_at,
         payments=[PaymentResponse.model_validate(p) for p in payments_sorted],
+        push_warnings=list(push_warnings or []),
     )
 
 

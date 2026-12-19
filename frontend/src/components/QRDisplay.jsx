@@ -35,6 +35,7 @@ export default function QRDisplay({
   order,
   payment,
   connectionState,
+  pushWarnings = [],
   onOrderUpdated,
   onCancelOrReset
 }) {
@@ -154,7 +155,7 @@ export default function QRDisplay({
               aria-hidden="true"
               className={`size-2 rounded-full ${
                 connectionState === 'conectado'
-                  ? 'bg-emerald-400 anim-pulso-vivo'
+                  ? 'bg-sky-400 anim-pulso-vivo'
                   : 'bg-amber-400'
               }`}
             />
@@ -230,6 +231,22 @@ export default function QRDisplay({
         </div>
       </div>
 
+      {/* Aviso no bloqueante si el QR se creó pero falló el envío CoDi Push inicial */}
+      {!isExpired && pushWarnings.length > 0 && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="rounded-xl bg-amber-500/15 border border-amber-400/40 p-3.5 flex items-start gap-2.5 text-xs text-amber-100"
+        >
+          <AlertTriangle className="size-4 text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="space-y-1">
+            {pushWarnings.map((msg, idx) => (
+              <p key={idx}>{msg}</p>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Envío directo al celular por CoDi Push */}
       {!isExpired && (
         <form onSubmit={handleSendPush} noValidate className="superficie-glass-suave p-4 space-y-2.5">
@@ -242,7 +259,7 @@ export default function QRDisplay({
               Enviar cobro al celular (CoDi Push)
             </label>
             {payment.push_phone_masked && (
-              <span className="text-xs text-emerald-300 font-mono tabular-nums">
+              <span className="text-xs text-sky-300 font-mono tabular-nums">
                 Enviado a {payment.push_phone_masked}
               </span>
             )}
@@ -295,7 +312,7 @@ export default function QRDisplay({
             rel="noopener noreferrer"
             className="boton-secundario min-h-[44px] py-2.5 px-3 text-xs"
           >
-            <MessageCircle className="size-4 text-emerald-400 shrink-0" aria-hidden="true" />
+            <MessageCircle className="size-4 text-sky-400 shrink-0" aria-hidden="true" />
             WhatsApp
           </a>
 
@@ -305,7 +322,7 @@ export default function QRDisplay({
             className="boton-secundario min-h-[44px] py-2.5 px-3 text-xs"
           >
             {copiedLink ? (
-              <Check className="size-4 text-emerald-400 shrink-0" aria-hidden="true" />
+              <Check className="size-4 text-sky-400 shrink-0" aria-hidden="true" />
             ) : (
               <Copy className="size-4 text-slate-300 shrink-0" aria-hidden="true" />
             )}
@@ -329,9 +346,9 @@ export default function QRDisplay({
           aria-live="polite"
           className={`rounded-xl px-3.5 py-2.5 text-xs border ${
             nfcStatus === 'grabado'
-              ? 'bg-emerald-500/15 text-emerald-100 border-emerald-400/35'
+              ? 'bg-sky-500/20 text-sky-100 border-sky-400/40'
               : nfcStatus === 'esperando_tag'
-              ? 'bg-sky-500/15 text-sky-100 border-sky-400/35'
+              ? 'bg-blue-500/15 text-blue-100 border-blue-400/35'
               : 'bg-amber-500/15 text-amber-100 border-amber-400/35'
           }`}
         >

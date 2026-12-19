@@ -115,8 +115,8 @@ export default function AdminConsole({ authSession, onAuthChanged, onBackToPOS }
         <div className="w-full max-w-md space-y-4 anim-entrada">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <div className="size-9 rounded-xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center shrink-0">
-                <ShieldCheck className="size-5 text-emerald-400" aria-hidden="true" />
+              <div className="size-9 rounded-xl bg-blue-500/20 border border-sky-400/35 flex items-center justify-center shrink-0">
+                <ShieldCheck className="size-5 text-sky-400" aria-hidden="true" />
               </div>
               <span className="text-sm font-bold text-white">CajaViva · Administración</span>
             </div>
@@ -225,8 +225,8 @@ export default function AdminConsole({ authSession, onAuthChanged, onBackToPOS }
         {/* Cabecera administrativa */}
         <header className="superficie-glass p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="size-10 rounded-xl bg-emerald-500/20 border border-emerald-400/35 flex items-center justify-center shrink-0">
-              <ShieldCheck className="size-5 text-emerald-400" aria-hidden="true" />
+            <div className="size-10 rounded-xl bg-blue-500/20 border border-sky-400/35 flex items-center justify-center shrink-0">
+              <ShieldCheck className="size-5 text-sky-400" aria-hidden="true" />
             </div>
             <div>
               <h1 className="text-base font-bold text-white leading-tight">
@@ -407,7 +407,7 @@ export default function AdminConsole({ authSession, onAuthChanged, onBackToPOS }
                 </p>
               )}
               {pwFeedback && (
-                <p role="status" aria-live="polite" className="text-xs text-emerald-300">
+                <p role="status" aria-live="polite" className="text-xs text-sky-300">
                   {pwFeedback}
                 </p>
               )}
@@ -491,7 +491,7 @@ export default function AdminConsole({ authSession, onAuthChanged, onBackToPOS }
                         ? 'bg-rose-500/20 text-rose-200 border-rose-400/35'
                         : ev.severity === 'WARN'
                         ? 'bg-amber-500/20 text-amber-200 border-amber-400/35'
-                        : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/35';
+                        : 'bg-sky-500/20 text-sky-200 border-sky-400/35';
 
                     return (
                       <li

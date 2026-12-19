@@ -14,7 +14,7 @@ import { formatCentsMXN } from '../utils/money';
 
 export default function PaymentSuccess({
   order,
-  onReplayVoice,
+  onReplaySound,
   onNewCharge,
   onOpenVerify,
   duplicateAlert
@@ -33,15 +33,15 @@ export default function PaymentSuccess({
   return (
     <section
       aria-labelledby="payment-success-title"
-      className="rounded-3xl bg-emerald-950/90 border-2 border-emerald-400/50 p-5 sm:p-7 shadow-2xl space-y-6 anim-exito"
+      className="rounded-3xl bg-blue-950/90 border-2 border-sky-400/55 p-5 sm:p-7 shadow-2xl space-y-6 anim-exito"
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div role="status" aria-live="polite" className="flex items-center gap-3.5">
-          <div className="size-14 rounded-2xl bg-emerald-500 text-noche-950 flex items-center justify-center shadow-lg shrink-0">
+          <div className="size-14 rounded-2xl bg-sky-400 text-noche-950 flex items-center justify-center shadow-lg shrink-0">
             <ShieldCheck className="size-8" aria-hidden="true" />
           </div>
           <div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-emerald-300">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-sky-300">
               <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
               Transferencia confirmada
             </span>
@@ -56,11 +56,11 @@ export default function PaymentSuccess({
 
         <button
           type="button"
-          onClick={() => onReplayVoice && onReplayVoice(order.total_cents)}
-          className="print:hidden inline-flex items-center justify-center gap-2 min-h-[42px] px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 active:scale-[0.97] border border-emerald-300/40 text-xs font-semibold text-emerald-100 touch-manipulation transition-[transform,background-color] duration-150 ease-out self-start"
+          onClick={() => onReplaySound?.()}
+          className="print:hidden inline-flex items-center justify-center gap-2 min-h-[42px] px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 active:scale-[0.97] border border-sky-300/40 text-xs font-semibold text-sky-100 touch-manipulation transition-[transform,background-color] duration-150 ease-out self-start"
         >
           <Volume2 className="size-4 shrink-0" aria-hidden="true" />
-          Repetir aviso
+          Repetir sonido
         </button>
       </div>
 
@@ -83,41 +83,41 @@ export default function PaymentSuccess({
 
       <div className="rounded-2xl bg-noche-950/65 border border-white/15 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p className="text-xs uppercase text-emerald-300 font-semibold">Importe liquidado</p>
+          <p className="text-xs uppercase text-sky-300 font-semibold">Importe liquidado</p>
           <div className="text-3xl sm:text-4xl font-extrabold text-white mt-0.5 font-mono tabular-nums">
             {formatCentsMXN(order.total_cents)}{' '}
-            <span className="text-base font-sans font-semibold text-emerald-200">MXN</span>
+            <span className="text-base font-sans font-semibold text-sky-200">MXN</span>
           </div>
-          <p className="text-sm text-emerald-100 mt-1">{order.concept}</p>
+          <p className="text-sm text-sky-100 mt-1">{order.concept}</p>
         </div>
 
-        <dl className="text-xs space-y-1.5 font-mono tabular-nums text-emerald-100 bg-white/[0.06] rounded-xl p-3.5 border border-white/10">
+        <dl className="text-xs space-y-1.5 font-mono tabular-nums text-sky-100 bg-white/[0.06] rounded-xl p-3.5 border border-white/10">
           <div className="flex items-center justify-between gap-4">
-            <dt className="text-emerald-200">Folio:</dt>
+            <dt className="text-sky-200">Folio:</dt>
             <dd className="font-bold text-white">{order.folio}</dd>
           </div>
           {primaryPayment?.tracking_key && (
             <div className="flex items-center justify-between gap-4">
-              <dt className="text-emerald-200">Clave SPEI:</dt>
+              <dt className="text-sky-200">Clave SPEI:</dt>
               <dd className="font-bold text-white">{primaryPayment.tracking_key}</dd>
             </div>
           )}
           {primaryPayment?.masked_clabe && (
             <div className="flex items-center justify-between gap-4">
-              <dt className="text-emerald-200">Cuenta origen:</dt>
+              <dt className="text-sky-200">Cuenta origen:</dt>
               <dd className="text-white">{primaryPayment.masked_clabe}</dd>
             </div>
           )}
           <div className="flex items-center justify-between gap-4">
-            <dt className="text-emerald-200">Comisión CoDi:</dt>
-            <dd className="font-bold text-emerald-300">$0.00 MXN</dd>
+            <dt className="text-sky-200">Comisión CoDi:</dt>
+            <dd className="font-bold text-sky-300">$0.00 MXN</dd>
           </div>
         </dl>
       </div>
 
       {order.split_count > 1 && (
         <div className="rounded-2xl bg-noche-950/55 border border-white/10 p-4 space-y-2.5">
-          <h2 className="text-xs font-semibold text-emerald-200 uppercase">
+          <h2 className="text-xs font-semibold text-sky-200 uppercase">
             Desglose de cuenta dividida ({order.split_count} pagos)
           </h2>
           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -128,7 +128,7 @@ export default function PaymentSuccess({
               >
                 <span className="text-white font-medium truncate">{part.label}</span>
                 <div className="text-right font-mono tabular-nums shrink-0">
-                  <div className="text-emerald-300 font-bold">{formatCentsMXN(part.amount_cents)}</div>
+                  <div className="text-sky-300 font-bold">{formatCentsMXN(part.amount_cents)}</div>
                   {part.tracking_key && (
                     <div className="text-[11px] text-slate-300">SPEI: {part.tracking_key}</div>
                   )}
@@ -171,7 +171,7 @@ export default function PaymentSuccess({
               rel="noopener noreferrer"
               className="boton-secundario min-h-[40px] px-3.5 py-2 text-xs"
             >
-              <MessageCircle className="size-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+              <MessageCircle className="size-3.5 text-sky-400 shrink-0" aria-hidden="true" />
               Enviar por WhatsApp
             </a>
             <button
@@ -197,7 +197,7 @@ export default function PaymentSuccess({
       <button
         type="button"
         onClick={onNewCharge}
-        className="print:hidden w-full min-h-[52px] py-3.5 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 active:scale-[0.98] text-noche-950 font-extrabold text-sm inline-flex items-center justify-center gap-2 touch-manipulation transition-[transform,background-color] duration-150 ease-out shadow-lg"
+        className="print:hidden w-full min-h-[52px] py-3.5 px-5 rounded-2xl bg-sky-400 hover:bg-sky-300 active:bg-sky-500 active:scale-[0.98] text-noche-950 font-extrabold text-sm inline-flex items-center justify-center gap-2 touch-manipulation transition-[transform,background-color] duration-150 ease-out shadow-lg"
       >
         <PlusCircle className="size-5 shrink-0" aria-hidden="true" />
         Nueva venta

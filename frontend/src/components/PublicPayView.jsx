@@ -165,8 +165,8 @@ export default function PublicPayView({ paymentId }) {
     <main className="min-h-dvh px-4 py-8 flex flex-col items-center justify-center">
       <div className="w-full max-w-md space-y-5 anim-entrada">
         <header className="flex items-center justify-center gap-2.5">
-          <div className="size-9 rounded-xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center shrink-0">
-            <ShieldCheck className="size-5 text-emerald-400" aria-hidden="true" />
+          <div className="size-9 rounded-xl bg-blue-500/20 border border-sky-400/35 flex items-center justify-center shrink-0">
+            <ShieldCheck className="size-5 text-sky-400" aria-hidden="true" />
           </div>
           <div>
             <div className="text-sm font-bold text-white leading-tight">CajaViva Tap-to-CoDi</div>
@@ -180,20 +180,20 @@ export default function PublicPayView({ paymentId }) {
           <section
             role="status"
             aria-live="polite"
-            className="rounded-3xl bg-emerald-950/90 border-2 border-emerald-400/55 p-6 text-center space-y-4 shadow-2xl anim-exito"
+            className="rounded-3xl bg-blue-950/90 border-2 border-sky-400/55 p-6 text-center space-y-4 shadow-2xl anim-exito"
           >
-            <CheckCircle2 className="size-12 text-emerald-400 mx-auto" aria-hidden="true" />
+            <CheckCircle2 className="size-12 text-sky-400 mx-auto" aria-hidden="true" />
             <div>
-              <span className="text-xs font-bold uppercase text-emerald-300">
+              <span className="text-xs font-bold uppercase text-sky-300">
                 Transferencia confirmada
               </span>
               <h1 className="text-3xl font-extrabold text-white mt-1 font-mono tabular-nums">
                 {formatCentsMXN(payData.amount_cents)} MXN
               </h1>
-              <p className="text-sm text-emerald-100 mt-1">{payData.concept}</p>
+              <p className="text-sm text-sky-100 mt-1">{payData.concept}</p>
             </div>
             {payData.tracking_key && (
-              <p className="text-xs font-mono tabular-nums text-emerald-100 bg-noche-950/65 border border-white/10 rounded-xl py-2.5 px-3">
+              <p className="text-xs font-mono tabular-nums text-sky-100 bg-noche-950/65 border border-white/10 rounded-xl py-2.5 px-3">
                 Clave de rastreo SPEI: {payData.tracking_key}
               </p>
             )}
@@ -228,7 +228,7 @@ export default function PublicPayView({ paymentId }) {
                 <span className="text-sm font-sans font-semibold text-slate-300">MXN</span>
               </h1>
               <p className="text-sm text-slate-200">{payData.concept}</p>
-              <p className="text-xs text-emerald-300 font-medium">$0.00 comisión con CoDi</p>
+              <p className="text-xs text-sky-300 font-medium">$0.00 comisión con CoDi</p>
             </div>
 
             <div className="flex flex-col items-center">

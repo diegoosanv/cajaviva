@@ -216,7 +216,8 @@ class OrderResponse(BaseModel):
     created_at: datetime
     expires_at: datetime
     paid_at: Optional[datetime]
-    payments: list[PaymentResponse] = []
+    payments: list[PaymentResponse] = Field(default_factory=list)
+    push_warnings: list[str] = Field(default_factory=list)
 
     @field_serializer("created_at", "expires_at", "paid_at")
     def serialize_dt(self, dt: Optional[datetime]) -> Optional[str]:

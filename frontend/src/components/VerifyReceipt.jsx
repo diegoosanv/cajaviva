@@ -59,8 +59,8 @@ export default function VerifyReceipt({ initialFolio, querySearch, onBackToPOS }
       <div className="w-full max-w-xl space-y-5 anim-entrada">
         <header className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="size-10 rounded-2xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center shrink-0">
-              <ShieldCheck className="size-6 text-emerald-400" aria-hidden="true" />
+            <div className="size-10 rounded-2xl bg-blue-500/20 border border-sky-400/35 flex items-center justify-center shrink-0">
+              <ShieldCheck className="size-6 text-sky-400" aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <h1 className="text-base font-bold text-white leading-tight">
@@ -137,14 +137,14 @@ export default function VerifyReceipt({ initialFolio, querySearch, onBackToPOS }
           <section
             role="status"
             aria-live="polite"
-            className="rounded-3xl bg-emerald-950/90 border-2 border-emerald-400/55 p-6 space-y-5 shadow-2xl anim-exito"
+            className="rounded-3xl bg-blue-950/90 border-2 border-sky-400/55 p-6 space-y-5 shadow-2xl anim-exito"
           >
             <div className="flex items-center gap-3.5">
-              <div className="size-12 rounded-2xl bg-emerald-500 text-noche-950 flex items-center justify-center shrink-0">
+              <div className="size-12 rounded-2xl bg-sky-400 text-noche-950 flex items-center justify-center shrink-0">
                 <ShieldCheck className="size-7" aria-hidden="true" />
               </div>
               <div>
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-emerald-300">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-sky-300">
                   <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
                   Comprobante auténtico liquidado
                 </span>
@@ -156,20 +156,20 @@ export default function VerifyReceipt({ initialFolio, querySearch, onBackToPOS }
 
             <dl className="rounded-2xl bg-noche-950/65 border border-white/15 p-4 space-y-2.5 text-xs font-mono tabular-nums text-slate-200">
               <div className="flex justify-between gap-2">
-                <dt className="text-emerald-200">Folio oficial:</dt>
+                <dt className="text-sky-200">Folio oficial:</dt>
                 <dd className="font-bold text-white">{data.folio}</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-emerald-200">Concepto:</dt>
+                <dt className="text-sky-200">Concepto:</dt>
                 <dd className="text-white font-sans font-medium text-right">{data.concept}</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-emerald-200">Estado servidor:</dt>
-                <dd className="font-bold text-emerald-300">LIQUIDADO EN FIRME</dd>
+                <dt className="text-sky-200">Estado servidor:</dt>
+                <dd className="font-bold text-sky-300">LIQUIDADO EN FIRME</dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-emerald-200">Sello de webhook pey:</dt>
-                <dd className="font-bold text-emerald-300 text-right">
+                <dt className="text-sky-200">Sello de webhook pey:</dt>
+                <dd className="font-bold text-sky-300 text-right">
                   {data.webhook_verified
                     ? 'Firma criptográfica validada'
                     : 'Conciliado directamente en API pey'}
@@ -177,7 +177,7 @@ export default function VerifyReceipt({ initialFolio, querySearch, onBackToPOS }
               </div>
               {data.paid_at && (
                 <div className="flex justify-between gap-2">
-                  <dt className="text-emerald-200">Liquidado el:</dt>
+                  <dt className="text-sky-200">Liquidado el:</dt>
                   <dd className="text-white text-right">
                     {new Date(data.paid_at).toLocaleString('es-MX', {
                       dateStyle: 'medium',
@@ -188,7 +188,7 @@ export default function VerifyReceipt({ initialFolio, querySearch, onBackToPOS }
               )}
               {data.link_expires_at && (
                 <div className="flex justify-between gap-2">
-                  <dt className="text-emerald-200">Vigencia de este enlace:</dt>
+                  <dt className="text-sky-200">Vigencia de este enlace:</dt>
                   <dd className="text-slate-300 text-right">
                     {new Date(data.link_expires_at).toLocaleString('es-MX', {
                       dateStyle: 'short',
@@ -200,7 +200,7 @@ export default function VerifyReceipt({ initialFolio, querySearch, onBackToPOS }
             </dl>
 
             <div className="space-y-2">
-              <h3 className="text-xs font-semibold text-emerald-200 uppercase">
+              <h3 className="text-xs font-semibold text-sky-200 uppercase">
                 Referencias bancarias registradas
               </h3>
               <ul className="space-y-2">
@@ -211,7 +211,7 @@ export default function VerifyReceipt({ initialFolio, querySearch, onBackToPOS }
                   >
                     <div className="flex justify-between gap-2 text-white font-bold">
                       <span className="font-sans">{part.label}</span>
-                      <span className="text-emerald-300">{formatCentsMXN(part.amount_cents)}</span>
+                      <span className="text-sky-300">{formatCentsMXN(part.amount_cents)}</span>
                     </div>
                     {part.tracking_key && (
                       <div className="text-slate-200">Clave de rastreo SPEI: {part.tracking_key}</div>

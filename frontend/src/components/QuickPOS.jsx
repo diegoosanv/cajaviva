@@ -27,7 +27,7 @@ const KEYPAD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', 'DE
 function MiniStatusPill({ status }) {
   if (status === 'PAID') {
     return (
-      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-300">
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-sky-300">
         <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
         Pagado
       </span>
@@ -54,7 +54,7 @@ export default function QuickPOS({
   recentOrders = [],
   onSelectOrderId,
   onInspectOrder,
-  onPaymentConfirmedVoice,
+  onPaymentConfirmedSound,
   onOpenVerify,
   onRefreshKpis
 }) {
@@ -65,19 +65,20 @@ export default function QuickPOS({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [errorField, setErrorField] = useState(null);
+  const [pushWarningState, setPushWarningState] = useState({ orderId: null, messages: [] });
 
   const amountInputRef = useRef(null);
 
   const handleOrderConfirmed = useCallback(
     (confirmedOrder, deltaCents) => {
       if (confirmedOrder.status === 'PAID') {
-        onPaymentConfirmedVoice?.(confirmedOrder.total_cents);
+        onPaymentConfirmedSound?.('full');
       } else if (deltaCents > 0) {
-        onPaymentConfirmedVoice?.(deltaCents);
+        onPaymentConfirmedSound?.('partial');
       }
       onRefreshKpis?.();
     },
-    [onPaymentConfirmedVoice, onRefreshKpis]
+    [onPaymentConfirmedSound, onRefreshKpis]
   );
 
   const { order, setOrder, applyOrderUpdate, connectionState, duplicateAlert } = useOrderSSE(
@@ -221,6 +222,7 @@ export default function QuickPOS({
         idempotencyKey
       );
       applyOrderUpdate(created, 'created');
+      setPushWarningState({ orderId: created.id, messages: created.push_warnings || [] });
       onSelectOrderId(created.id);
       onRefreshKpis?.();
     } catch (err) {
@@ -238,6 +240,7 @@ export default function QuickPOS({
     setOptionalPhone('');
     setErrorMsg('');
     setErrorField(null);
+    setPushWarningState({ orderId: null, messages: [] });
     setIdempotencyKey(newIdempotencyKey());
   };
 
@@ -247,7 +250,7 @@ export default function QuickPOS({
         <PaymentSuccess
           order={order}
           duplicateAlert={duplicateAlert}
-          onReplayVoice={(cents) => onPaymentConfirmedVoice?.(cents, true)}
+          onReplaySound={() => onPaymentConfirmedSound?.('full', true)}
           onOpenVerify={onOpenVerify}
           onNewCharge={handleResetToNewCharge}
         />
@@ -256,6 +259,8 @@ export default function QuickPOS({
   }
 
   if (activeOrderId && order && order.split_count === 1 && order.payments?.[0]) {
+    const activePushWarnings =
+      pushWarningState.orderId === order.id ? pushWarningState.messages : [];
     return (
       <div className="max-w-xl mx-auto">
         <QRDisplay
@@ -263,6 +268,7 @@ export default function QuickPOS({
           order={order}
           payment={order.payments[0]}
           connectionState={connectionState}
+          pushWarnings={activePushWarnings}
           onOrderUpdated={(updated) => {
             applyOrderUpdate(updated, 'reconcile');
           }}
@@ -458,7 +464,7 @@ export default function QuickPOS({
             <h2 id="pos-summary-title" className="text-sm font-bold text-white">
               Resumen del cobro
             </h2>
-            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-200 border border-emerald-400/30">
+            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-200 border border-sky-400/35">
               0% comisión
             </span>
           </div>
@@ -472,11 +478,11 @@ export default function QuickPOS({
             </div>
             <div className="flex items-center justify-between text-slate-300">
               <dt>Comisión CoDi</dt>
-              <dd className="font-mono tabular-nums font-bold text-emerald-400">$0.00</dd>
+              <dd className="font-mono tabular-nums font-bold text-sky-400">$0.00</dd>
             </div>
             <div className="border-t border-white/10 pt-3 flex items-center justify-between">
               <dt className="font-semibold text-white">Recibes al instante</dt>
-              <dd className="font-mono tabular-nums text-lg font-extrabold text-emerald-400">
+              <dd className="font-mono tabular-nums text-lg font-extrabold text-sky-300">
                 {formatCentsMXN(amountCents)}
               </dd>
             </div>

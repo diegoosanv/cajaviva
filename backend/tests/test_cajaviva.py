@@ -419,6 +419,73 @@ def test_host_validation_encoded_xss_spoofing_and_lockout_reset(test_env):
     assert ok_login.status_code == 200
 
 
+def test_push_failure_keeps_qr_order_alive_with_warning(test_env):
+    client, calls, base_settings, _ = test_env
+
+    async def push_failing_handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "POST" and request.url.path == "/codi/qr":
+            calls["qr"] += 1
+            qr_id = f"IDCWARN{calls['qr']:04d}"
+            return httpx.Response(
+                201,
+                json={"id": qr_id, "qrString": json.dumps({"TYP": 1, "v": "01", "IDC": qr_id})},
+            )
+        if request.method == "POST" and request.url.path == "/codi/pn":
+            return httpx.Response(
+                400,
+                json={"error": {"message": "Phone not enrolled in CoDi", "type": "BAD_REQUEST"}},
+            )
+        return httpx.Response(404, json={"error": {"message": "Not found", "type": "NOT_FOUND"}})
+
+    app.dependency_overrides[get_pey_client] = lambda: PeyClient(
+        settings=base_settings,
+        transport=httpx.MockTransport(push_failing_handler),
+    )
+
+    csrf = obtain_csrf_headers(client)
+    res = client.post(
+        "/api/orders",
+        headers=csrf,
+        json={
+            "concept": "Cafe con push fallido",
+            "total_cents": 150,
+            "split_count": 1,
+            "phone_number": "5512345678",
+        },
+    )
+    assert res.status_code == 201
+    body = res.json()
+    assert body["status"] == "PENDING"
+    assert body["payments"][0]["status"] == "PENDING"
+    assert body["payments"][0]["pey_charge_id"].startswith("IDCWARN")
+    assert body["payments"][0]["qr_payload"]
+    assert len(body["push_warnings"]) == 1
+    assert "QR CoDi" in body["push_warnings"][0]
+
+
+def test_railway_healthcheck_host_allowed_only_on_health_endpoint(test_env):
+    client, _, base_settings, _ = test_env
+    prod_settings = base_settings.model_copy(
+        update={
+            "environment": "production",
+            "force_https": True,
+            "trusted_proxy_hops": 1,
+            "public_base_url": "https://cajaviva.up.railway.app",
+            "cors_origins": "https://cajaviva.up.railway.app",
+        }
+    )
+    app.dependency_overrides[get_settings] = lambda: prod_settings
+
+    # El healthcheck interno de Railway consulta /api/health en HTTP con Host: healthcheck.railway.app
+    health_resp = client.get("/api/health", headers={"Host": "healthcheck.railway.app"})
+    assert health_resp.status_code == 200
+    assert health_resp.json()["status"] == "ok"
+
+    # En cualquier otra ruta, ese Host sigue bloqueado por seguridad
+    blocked_resp = client.get("/caja", headers={"Host": "healthcheck.railway.app"})
+    assert blocked_resp.status_code == 400
+
+
 def test_no_api_keys_or_local_db_contamination():
     repo_root = Path(__file__).resolve().parents[2]
     assert not (repo_root / "backend" / "cajaviva.db").exists()

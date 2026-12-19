@@ -65,7 +65,7 @@ async def lifespan(app_instance: FastAPI):
         init_db()
         cfg = get_settings()
         with Session(engine) as boot_session:
-            ensure_admin_user_seeded(boot_session, cfg)
+            ensure_admin_user_seeded(boot_session, cfg, allow_env_reset=True)
     yield
 
 
@@ -288,6 +288,9 @@ async def create_order(
 
     # Reserva atomica de idempotencia antes de llamar a pey
     if existing_order and existing_order.status == "FAILED":
+        if any(p.status == "PAID" for p in existing_order.payments):
+            response.status_code = 200
+            return build_order_response(existing_order, settings=settings)
         session.delete(existing_order)
         session.commit()
 
@@ -332,6 +335,7 @@ async def create_order(
         raise HTTPException(status_code=409, detail="Solicitud concurrente en proceso; reintenta.")
 
     created_upstream_count = 0
+    push_warnings: list[str] = []
     try:
         for p_row, phone_number in payment_rows:
             part_concept = _build_part_concept(
@@ -358,20 +362,26 @@ async def create_order(
             session.commit()
 
             if phone_number:
-                push_result = await pey_client.send_codi_push(
-                    amount_cents=p_row.amount_cents,
-                    phone_number=phone_number,
-                    concept=part_concept,
-                    expiration_seconds=max(360, exp_seconds),
-                    num_ref=p_row.num_ref,
-                    metadata=meta,
-                )
-                append_push_txn_id(p_row, push_result.get("transactionId"))
-                p_row.pey_push_codi_id = push_result.get("codiId") or None
-                p_row.push_phone_masked = mask_phone(phone_number)
-                p_row.push_send_count = 1
-                session.add(p_row)
-                session.commit()
+                try:
+                    push_result = await pey_client.send_codi_push(
+                        amount_cents=p_row.amount_cents,
+                        phone_number=phone_number,
+                        concept=part_concept,
+                        expiration_seconds=max(360, exp_seconds),
+                        num_ref=p_row.num_ref,
+                        metadata=meta,
+                    )
+                    append_push_txn_id(p_row, push_result.get("transactionId"))
+                    p_row.pey_push_codi_id = push_result.get("codiId") or None
+                    p_row.push_phone_masked = mask_phone(phone_number)
+                    p_row.push_send_count = 1
+                    session.add(p_row)
+                    session.commit()
+                except (PeyConfigError, PeyAPIError) as push_exc:
+                    prefix = f"{p_row.label}: " if order.split_count > 1 else ""
+                    push_warnings.append(
+                        f"{prefix}El QR CoDi se genero correctamente, pero no se pudo enviar la notificacion Push ({push_exc}). Puedes mostrar el QR o reintentar el envio."
+                    )
 
     except (PeyConfigError, PeyAPIError) as exc:
         if created_upstream_count == 0:
@@ -395,7 +405,7 @@ async def create_order(
 
     session.refresh(order)
     await broadcast_order_change(order, event_name="order_created", settings=settings)
-    return build_order_response(order, settings=settings)
+    return build_order_response(order, settings=settings, push_warnings=push_warnings)
 
 
 def _query_filtered_orders(

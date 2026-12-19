@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { api, setCsrfToken } from './api/client';
-import { useVoiceAlert } from './hooks/useVoiceAlert';
+import { usePaymentSound } from './hooks/usePaymentSound';
 import GlassSidebar from './components/GlassSidebar';
 import QuickPOS from './components/QuickPOS';
 import SplitBill from './components/SplitBill';
 import OrderHistory from './components/OrderHistory';
+import SettingsView from './components/SettingsView';
 import AdminConsole from './components/AdminConsole';
 import VerifyReceipt from './components/VerifyReceipt';
 import PublicPayView from './components/PublicPayView';
@@ -28,6 +29,7 @@ function parseLocation(pathname, search = '') {
   if (clean === '/admin' || clean === '/seguridad' || clean === '/webhooks') {
     return { view: 'admin', search };
   }
+  if (clean === '/ajustes' || clean === '/configuracion') return { view: 'ajustes', search };
   if (clean === '/split') return { view: 'split', search };
   if (clean === '/historial') return { view: 'historial', search };
   return { view: 'caja', search };
@@ -39,6 +41,7 @@ export default function App() {
   );
   const [activePosOrderId, setActivePosOrderId] = useState(null);
   const [activeSplitOrderId, setActiveSplitOrderId] = useState(null);
+  const [openedVerifyFromPOS, setOpenedVerifyFromPOS] = useState(false);
   const [health, setHealth] = useState(null);
   const [kpis, setKpis] = useState(null);
   const [recentOrders, setRecentOrders] = useState([]);
@@ -47,7 +50,7 @@ export default function App() {
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
 
-  const { enabled: voiceEnabled, toggleVoice, announcePayment, speakText } = useVoiceAlert();
+  const { enabled: soundEnabled, toggleSound, playPaymentSound, playTestSound } = usePaymentSound();
   const isPublicCustomerRoute = route.view === 'verificar' || route.view === 'pay';
 
   const navigate = useCallback((fullUrlOrPath) => {
@@ -56,12 +59,21 @@ export default function App() {
     if (`${window.location.pathname}${window.location.search}` !== nextFull) {
       window.history.pushState({}, '', nextFull);
     }
-    setRoute(parseLocation(urlObj.pathname, urlObj.search));
+    const parsed = parseLocation(urlObj.pathname, urlObj.search);
+    if (parsed.view !== 'verificar') {
+      setOpenedVerifyFromPOS(false);
+    }
+    setRoute(parsed);
   }, []);
 
   useEffect(() => {
-    const onPopState = () =>
-      setRoute(parseLocation(window.location.pathname, window.location.search));
+    const onPopState = () => {
+      const parsed = parseLocation(window.location.pathname, window.location.search);
+      if (parsed.view !== 'verificar') {
+        setOpenedVerifyFromPOS(false);
+      }
+      setRoute(parsed);
+    };
     const onOnline = () => setNetworkOnline(true);
     const onOffline = () => setNetworkOnline(false);
 
@@ -101,11 +113,12 @@ export default function App() {
   }, [isPublicCustomerRoute, refreshSystemStatus]);
 
   if (route.view === 'verificar') {
+    const canReturnToPOS = openedVerifyFromPOS || Boolean(authSession?.authenticated);
     return (
       <VerifyReceipt
         initialFolio={route.folio}
         querySearch={route.search}
-        onBackToPOS={() => navigate('/caja')}
+        onBackToPOS={canReturnToPOS ? () => navigate('/caja') : null}
       />
     );
   }
@@ -128,6 +141,7 @@ export default function App() {
   }
 
   const handleOpenVerify = (verifyPathOrFolio) => {
+    setOpenedVerifyFromPOS(true);
     if (verifyPathOrFolio.startsWith('/verificar/')) {
       navigate(verifyPathOrFolio);
     } else {
@@ -171,9 +185,8 @@ export default function App() {
       <GlassSidebar
         activeRoute={route.view}
         onNavigate={navigate}
-        voiceEnabled={voiceEnabled}
-        onToggleVoice={toggleVoice}
-        onTestVoice={() => speakText('Aviso por voz listo en CajaViva', true)}
+        soundEnabled={soundEnabled}
+        onToggleSound={toggleSound}
         networkOnline={networkOnline}
       />
 
@@ -222,7 +235,7 @@ export default function App() {
                 recentOrders={recentOrders}
                 onSelectOrderId={setActivePosOrderId}
                 onInspectOrder={handleInspectOrder}
-                onPaymentConfirmedVoice={announcePayment}
+                onPaymentConfirmedSound={playPaymentSound}
                 onOpenVerify={handleOpenVerify}
                 onRefreshKpis={refreshSystemStatus}
               />
@@ -232,7 +245,7 @@ export default function App() {
               <SplitBill
                 activeSplitOrderId={activeSplitOrderId}
                 onSelectSplitOrderId={setActiveSplitOrderId}
-                onPaymentConfirmedVoice={announcePayment}
+                onPaymentConfirmedSound={playPaymentSound}
                 onOpenVerify={handleOpenVerify}
                 onRefreshKpis={refreshSystemStatus}
               />
@@ -246,6 +259,19 @@ export default function App() {
                 onInspectOrder={handleInspectOrder}
                 onOpenVerify={handleOpenVerify}
                 onGoToPOS={() => navigate('/caja')}
+              />
+            )}
+
+            {route.view === 'ajustes' && (
+              <SettingsView
+                soundEnabled={soundEnabled}
+                onToggleSound={toggleSound}
+                onTestSound={playTestSound}
+                networkOnline={networkOnline}
+                health={health}
+                authSession={authSession}
+                onOpenAdmin={() => navigate('/admin')}
+                onRefreshStatus={refreshSystemStatus}
               />
             )}
           </div>

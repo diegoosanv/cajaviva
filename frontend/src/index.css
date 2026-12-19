@@ -13,8 +13,8 @@
     min-height: 100dvh;
     background-color: #071124;
     background-image:
-      radial-gradient(circle at 12% 10%, rgba(37, 99, 235, 0.2), transparent 38%),
-      radial-gradient(circle at 88% 14%, rgba(16, 185, 129, 0.11), transparent 34%),
+      radial-gradient(circle at 12% 10%, rgba(37, 99, 235, 0.22), transparent 38%),
+      radial-gradient(circle at 88% 14%, rgba(56, 189, 248, 0.13), transparent 34%),
       linear-gradient(160deg, #071124 0%, #0F1E3A 56%, #071124 100%);
     color: #f1f5f9;
   }
