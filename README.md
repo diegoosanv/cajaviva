@@ -132,4 +132,4 @@ El `Dockerfile` multi-etapa compila `frontend/dist` con Node y sirve la PWA, la 
 
 ## Créditos
 
-Desarrollado por **Diego Sánchez** (`Error 404`) para el **Hackatón México 2026** — *Impulsado por CoDi vía el API de pey*.
+Desarrollado por **Diego Sánchez y Yoselin Castañeda**, **Equipo** (`Error 404`) para el **Hackatón México 2026** — *Impulsado por CoDi vía el API de pey*.
